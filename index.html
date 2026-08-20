@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kekrop — Task Report Dashboard</title>
+<!--
+  Self-contained multi-repo execution-report dashboard (agent-core #10, ported from
+  kekrop-framework ci/dashboard/ #142). Everything is inline — no external CDN —
+  because the self-hosted GitLab instance may be offline. It loads data.json
+  (produced by build.py in the same directory, mined across every project of the
+  kekrop-lab group) and renders every view client-side. All aggregation happens here
+  (the raw-first principle, kekrop-framework repo_rules.md §6): data.json carries only
+  raw kekrop-task-report/1 records plus the miner's `repo` annotation.
+
+  iid qualification (#10 D3): issue/task iids are PER-PROJECT — three different #142
+  exist across the group. Every grouping key is therefore repo-qualified
+  (`repo-slug:issue`) and every task/Issue/MR link is built from that record's own
+  repo.web_url. There is no hardcoded project base URL anywhere in the render path.
+
+  UI copy is English, same as code/comments.
+-->
+<style>
+  :root{
+    /* Dark theme (OBS.2.1 #145). `color-scheme:dark` also darkens native controls
+       (the date pickers, scrollbars). The stage/role/status hues are brightened so
+       the colour coding stays legible on the dark surface. */
+    color-scheme: dark;
+    --bg:#0f131a; --panel:#191f29; --ink:#e6eaf1; --muted:#93a0b4;
+    --line:#2a323f; --track:#232b38; --accent:#5b8cff; --accent-soft:#1d2740;
+    --ok:#35c07a; --ok-soft:#173327; --fail:#ff5b4d; --fail-soft:#3a1f1d;
+    --warn:#f0a93a; --gray:#8b97a8;
+    --shadow:0 1px 3px rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.38);
+    --radius:12px;
+    /* stage palette (brightened for dark) */
+    --st-backlog:#8f9bad; --st-planning:#a488f5; --st-tests:#f0a93a;
+    --st-impl:#5b8cff; --st-review:#1fb9a6; --st-verify:#35c07a;
+    --st-awaiting:#ff5b4d;
+    /* role palette */
+    --ro-coder:#5b8cff; --ro-devops:#1fb9a6; --ro-qa:#f0a93a;
+    --ro-reviewer:#a488f5; --ro-runner:#ff5b4d; --ro-architect:#d6dce8;
+    --ro-techwriter:#e07cc4;
+    /* repo palette (#10 D6) — assigned by stable slug order at boot, so a repo keeps
+       the same hue across the filter, the cards and the per-repo rollup. */
+    --rp-1:#5b8cff; --rp-2:#1fb9a6; --rp-3:#e07cc4; --rp-4:#f0a93a;
+    --rp-5:#a488f5; --rp-6:#35c07a; --rp-7:#ff5b4d; --rp-8:#8f9bad;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1180px; margin:0 auto; padding:22px 20px 60px}
+
+  header.top{display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:16px}
+  header.top h1{font-size:20px; margin:0; letter-spacing:-.2px}
+  header.top .meta{color:var(--muted); font-size:12.5px}
+
+  .filters{
+    position:sticky; top:0; z-index:5; background:rgba(15,19,26,.9);
+    backdrop-filter:blur(6px); border:1px solid var(--line); border-radius:var(--radius);
+    padding:12px 14px; margin-bottom:18px; display:flex; gap:14px 18px; flex-wrap:wrap; align-items:flex-end;
+  }
+  .filters .fld{display:flex; flex-direction:column; gap:4px}
+  .filters label{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600}
+  .filters select,.filters input{
+    font:inherit; font-size:13px; padding:6px 9px; border:1px solid var(--line);
+    border-radius:8px; background:var(--panel); color:var(--ink); min-width:130px;
+  }
+  .filters .grow{margin-left:auto; display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .filters .count{font-size:13px; color:var(--muted)}
+  .filters .count b{color:var(--ink)}
+  button.reset{
+    font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--line);
+    border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer;
+  }
+  button.reset:hover{background:var(--accent-soft); border-color:var(--accent)}
+  button.primary{
+    font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--accent);
+    border-radius:8px; background:var(--accent-soft); color:var(--ink); cursor:pointer;
+  }
+  button.primary:hover:not(:disabled){background:var(--accent); color:#fff}
+  button.primary:disabled{opacity:.55; cursor:default}
+  .rbstate{font-size:12px; color:var(--muted); min-width:0}
+  .rbstate.ok{color:var(--ok)} .rbstate.err{color:var(--fail)}
+  .rblink{font-size:12px}
+
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px}
+  .tile{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:13px 15px; box-shadow:var(--shadow)}
+  .tile .k{font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; font-weight:600}
+  .tile .v{font-size:23px; font-weight:700; margin-top:3px; letter-spacing:-.5px}
+  .tile .sub{font-size:12px; color:var(--muted); margin-top:2px}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+  .card h2{font-size:13px; margin:0 0 14px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:700}
+  .card.full{margin-bottom:20px}
+
+  /* generic horizontal bar rows */
+  .barrow{display:grid; grid-template-columns:120px 1fr auto; align-items:center; gap:10px; margin:7px 0; font-size:12.5px}
+  .barrow .lbl{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .barrow .track{background:var(--track); border-radius:6px; height:14px; overflow:hidden}
+  .barrow .fill{height:100%; border-radius:6px}
+  .barrow .val{color:var(--muted); font-variant-numeric:tabular-nums; min-width:60px; text-align:right}
+
+  /* badges & chips */
+  .badge{display:inline-block; padding:1px 8px; border-radius:20px; font-size:11px; font-weight:600; color:#fff; white-space:nowrap}
+  .badge.soft{color:var(--ink); background:var(--accent-soft)}
+  a.badge.soft:hover{text-decoration:none; background:var(--accent); color:#fff}
+  .chip{display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:8px; font-size:11.5px; background:var(--track); color:var(--ink); border:1px solid var(--line)}
+  .chip .dot{width:8px; height:8px; border-radius:50%}
+  .chip.repo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px}
+  .dot{display:inline-block; width:9px; height:9px; border-radius:50%; vertical-align:middle}
+
+  /* task list */
+  .tasks{display:flex; flex-direction:column; gap:12px}
+  .task{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow)}
+  .task .hd{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+  .task .hd .id{font-weight:700; font-size:15px}
+  .task .hd .br{color:var(--muted); font-size:12.5px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .task .hd .spacer{margin-left:auto}
+  .task .route{display:flex; gap:5px; flex-wrap:wrap}
+  .task .seg{display:grid; grid-template-columns:1fr; gap:8px}
+  .task .stagebar{display:flex; height:16px; border-radius:6px; overflow:hidden; background:var(--track)}
+  .task .stagebar > span{height:100%}
+  .task .metaline{display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--muted); margin-top:10px}
+  .task .metaline b{color:var(--ink); font-weight:600}
+  .task .disp{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px}
+  .task .pipes{display:flex; gap:5px; flex-wrap:wrap; align-items:center; margin-top:10px}
+  .task .pipe{display:inline-flex; align-items:center; gap:4px; font-size:11px; padding:2px 7px; border-radius:6px; border:1px solid var(--line)}
+  .legend{display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); margin-top:6px}
+  .legend .it{display:inline-flex; align-items:center; gap:5px}
+
+  .section-title{font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:700; margin:24px 0 12px}
+  .empty{color:var(--muted); text-align:center; padding:40px; font-size:14px}
+  svg{display:block; width:100%; height:auto}
+  .tt{position:fixed; pointer-events:none; background:#05070b; color:var(--ink); border:1px solid var(--line); font-size:11.5px; padding:4px 8px; border-radius:6px; opacity:0; transition:opacity .1s; z-index:20; white-space:nowrap; box-shadow:var(--shadow)}
+
+  /* chart card header with a metric toggle (#145 point 3) */
+  .card-hd{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px}
+  .card-hd h2{margin:0}
+  .toggle{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
+  .toggle button{font:inherit; font-size:11.5px; padding:4px 11px; background:transparent; color:var(--muted); border:0; cursor:pointer}
+  .toggle button.on{background:var(--accent); color:#fff}
+
+  /* per-round review/QA drill-down (#145 point 2) */
+  .probline{display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--muted); margin-top:10px}
+  .probline b{color:var(--ink); font-weight:600}
+  details.rounds{margin-top:8px}
+  details.rounds > summary{cursor:pointer; list-style:none; display:inline-flex; gap:7px; align-items:center; font-size:12.5px; color:var(--ink)}
+  details.rounds > summary::-webkit-details-marker{display:none}
+  details.rounds > summary .caret{color:var(--muted); font-size:10px; transition:transform .15s}
+  details.rounds[open] > summary .caret{transform:rotate(90deg)}
+  .round{display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:7px 0 0 6px}
+  .round .rn{color:var(--ink); font-weight:600}
+  .sev{display:inline-flex; align-items:center; padding:1px 7px; border-radius:20px; font-size:10.5px; font-weight:600; color:#0f131a}
+  .sev.blocker{background:var(--fail); color:#fff} .sev.major{background:var(--warn)} .sev.minor{background:var(--gray)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Kekrop — Task Report Dashboard</h1>
+    <div class="meta" id="srcmeta"></div>
+  </header>
+
+  <div class="filters" id="filters">
+    <div class="fld"><label for="f-repo">Repository</label><select id="f-repo"></select></div>
+    <div class="fld"><label for="f-issue">Issue</label><select id="f-issue"></select></div>
+    <div class="fld"><label for="f-role">Role</label><select id="f-role"></select></div>
+    <div class="fld"><label for="f-model">Model</label><select id="f-model"></select></div>
+    <div class="fld"><label for="f-from">Closed from</label><input type="date" id="f-from"></div>
+    <div class="fld"><label for="f-to">Closed to</label><input type="date" id="f-to"></div>
+    <div class="grow">
+      <span class="count" id="count"></span>
+      <button class="reset" id="reset">Reset</button>
+      <button class="primary" id="rebuild">Refresh data</button>
+      <span class="rbstate" id="rebuild-state"></span>
+      <a class="rblink" id="rebuild-pipeline-link" href="#" target="_blank" rel="noopener noreferrer" hidden>pipeline</a>
+      <button class="reset" id="rebuild-stop" hidden>Stop waiting</button>
+    </div>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-hd"><h2>By role</h2><div class="toggle" id="tg-role"></div></div>
+      <div id="ch-role"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><h2>By stage</h2><div class="toggle" id="tg-stage"></div></div>
+      <div id="ch-stage"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Pipelines — success / failure</h2><div id="ch-pipes"></div></div>
+    <div class="card"><h2>Trend by closing day</h2><div id="ch-trend"></div></div>
+  </div>
+
+  <div class="card full">
+    <h2>By repository</h2>
+    <div id="repo-rollup"></div>
+  </div>
+
+  <div class="card full">
+    <h2>Issue rollups</h2>
+    <div id="issue-rollup"></div>
+  </div>
+
+  <div class="section-title">Tasks</div>
+  <div class="tasks" id="tasklist"></div>
+</div>
+<div class="tt" id="tooltip"></div>
+
+<script>
+"use strict";
+
+// ------------------------------------------------------------------ palette --
+const STAGE_COLORS = {
+  backlog:"var(--st-backlog)", planning:"var(--st-planning)", tests:"var(--st-tests)",
+  impl:"var(--st-impl)", review:"var(--st-review)", verify:"var(--st-verify)",
+  "awaiting-answer":"var(--st-awaiting)"
+};
+const ROLE_COLORS = {
+  coder:"var(--ro-coder)", devops:"var(--ro-devops)", qa:"var(--ro-qa)",
+  reviewer:"var(--ro-reviewer)", runner:"var(--ro-runner)", architect:"var(--ro-architect)",
+  "tech-writer":"var(--ro-techwriter)", techwriter:"var(--ro-techwriter)"
+};
+const STATUS_COLORS = {
+  success:"var(--ok)", failed:"var(--fail)", running:"var(--warn)",
+  canceled:"var(--gray)", skipped:"var(--gray)"
+};
+const stageColor = s => STAGE_COLORS[s] || "var(--gray)";
+const roleColor  = r => ROLE_COLORS[r]  || "var(--gray)";
+const statusColor= s => STATUS_COLORS[s]|| "var(--gray)";
+
+// Repo hues are not fixed per slug (repos are discovered, not enumerated): they are
+// assigned in stable slug order at boot, so a repo keeps one colour for a given data
+// set and the colour coding stays readable when a 4th/5th repo appears.
+const REPO_PALETTE = ["var(--rp-1)","var(--rp-2)","var(--rp-3)","var(--rp-4)",
+                      "var(--rp-5)","var(--rp-6)","var(--rp-7)","var(--rp-8)"];
+let REPO_COLOR = new Map();
+const repoColor = slug => REPO_COLOR.get(slug) || "var(--gray)";
+
+// Pinned role->stage mapping for the "tokens by stage" metric (#145 point 3).
+// Roles outside this map (e.g. architect/tech-writer, if ever dispatched with
+// tokens) land in an explicit "other" bucket — never silently dropped.
+const ROLE_STAGE = { coder:"impl", devops:"impl", reviewer:"review", qa:"verify", runner:"verify" };
+
+// ---------------------------------------------------------- rebuild trigger --
+// #10 D5: the dashboard's own project pipeline IS the rebuild (mine -> data.json ->
+// publish to either report host or Pages, per `REPORTS_ROOT`), so the page can
+// refresh itself by firing that pipeline through a CI **trigger token**. The form-
+// encoded POST is a CORS "simple request" (no preflight), which is why a static
+// page can fire it; the response is deliberately opaque (`mode:"no-cors"`), never
+// read — the page watches its OWN data.json instead (same origin, no CORS), polling
+// until `generated_at` changes — indicating that fresh data has been published.
+//
+// HONEST CAVEAT (recorded in the task and the README): the trigger token, once
+// configured, is readable by anyone who can open the dashboard, so anyone able to
+// open the dashboard can fire a rebuild. Acceptable on this single-user localhost
+// stack ONLY — do not copy this pattern to anything exposed. The GitLab UI "Run
+// pipeline" button stays the fallback whenever this one cannot be used.
+//
+// #20: the trigger coordinates (API base, project id, trigger token, ref) are no
+// longer literals here — a literal shipped verbatim to the public mirror, since
+// index.html is in the publish ALLOWLIST. They now live in data.json's optional
+// `rebuild` block (META.rebuild, written by build.py from CI variables) and are
+// read at click time via rebuildConfig(); this object keeps only what has no
+// reader in that block — a page-side display link and the polling schedule.
+const REBUILD = {
+  // The dashboard's OWN pipelines list — the only place the trigger POST's actual
+  // outcome is ever visible (#10) — not a mined-record link, so it does not fall
+  // under the "no hardcoded project base URL" rule (that rule is about repo-qualified
+  // links built from data.json's own `repo` annotation).
+  pipelinesUrl: "http://localhost:8929/kekrop-lab/dashboards/dashboard/-/pipelines",
+  // Backoff schedule (#10 Direction): [uptoMs, intervalMs] pairs in order; once elapsed
+  // time passes every listed threshold, fallbackIntervalMs applies for as long as
+  // polling continues. No overall timeout — see rebuild() for why.
+  backoff: [[60 * 1000, 4000], [5 * 60 * 1000, 15000]],
+  fallbackIntervalMs: 60000
+};
+// The `rebuild` block as data.json actually carries it, or null when it is absent
+// or incomplete (#20 Acceptance: never fire a POST that cannot possibly work). A
+// cloner/local mine with none of the CI variables provisioned (the normal case
+// until task #22) simply has no META.rebuild at all.
+function rebuildConfig(){
+  const r = META.rebuild;
+  if (!r || !r.api_url || !r.project_id || !r.trigger_token || !r.ref) return null;
+  return r;
+}
+function pollInterval(elapsedMs){
+  for (const [upto, ms] of REBUILD.backoff) if (elapsedMs < upto) return ms;
+  return REBUILD.fallbackIntervalMs;
+}
+// #10: the trigger POST's outcome is unobservable (`mode:"no-cors"`) and the cache
+// delay before a fresh data.json actually shows up is a property of whichever server
+// hosts the page — no timeout value is ever "correct" (near zero once this instance
+// stops using Pages, ~10min by default elsewhere, not configurable at all on
+// gitlab.com). So the wording never turns silence into a verdict: it stays neutral
+// early, then — at the SAME thresholds the backoff schedule above changes interval at
+// — starts naming BOTH possible causes, so the timer changes only what is said, never
+// what is claimed.
+function rebuildWording(elapsedMs, cacheHint){
+  const dur = fmtDur(elapsedMs / 1000);
+  const hint = cacheHint ? ` (the page's own cache header allows up to ${cacheHint})` : "";
+  if (elapsedMs < 60 * 1000) return `waiting for rebuild… ${dur}`;
+  if (elapsedMs < 5 * 60 * 1000)
+    return `still waiting… ${dur} — the pipeline may still be running, or the page `
+         + `is serving a cached copy of data.json${hint}`;
+  return `still waiting… ${dur} — check the pipeline: it may have failed, or the `
+       + `host may still be serving a stale data.json${hint}`;
+}
+
+// Problem counts from the raw per-round data (#145 point 2): review problems are
+// threads, QA problems are bugs, summed across that report's rounds.
+const reviewProblemsOf = r => (r.review && r.review.rounds)
+  ? r.review.rounds.reduce((a, rd) => a + (rd.threads || 0), 0) : 0;
+const qaProblemsOf = r => (r.qa && r.qa.rounds)
+  ? r.qa.rounds.reduce((a, rd) => a + (rd.bugs || 0), 0) : 0;
+
+// Dispatch wall-time in seconds, or null when either timestamp is absent (an
+// honest gap — never counted as 0, #145 point 3).
+function dispatchSeconds(d){
+  if (!d.started || !d.ended) return null;
+  const s = new Date(d.started), e = new Date(d.ended);
+  if (isNaN(s) || isNaN(e)) return null;
+  return (e - s) / 1000;
+}
+
+// -------------------------------------------------------------------- utils --
+const $ = sel => document.querySelector(sel);
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+// ------------------------------------------------------- repo annotation (D3) --
+// Every record carries the miner's `repo` annotation ({id, slug, web_url}). It is the
+// ONLY source of a link base: iids are per-project, so a hardcoded base would point
+// #142 of one repo at #142 of another. A record without the annotation (data.json from
+// an older single-repo build) degrades to "—" and unlinked text rather than a wrong link.
+const repoOf    = r => (r && r.repo) || {};
+const repoSlug  = r => repoOf(r).slug || "—";
+// Short label: the slug minus its top-level group segment ("kekrop-lab/agent-core/
+// instructions" -> "agent-core/instructions"). Still unambiguous, half the width.
+const repoShort = slug => { const p = String(slug).split("/"); return p.length > 1 ? p.slice(1).join("/") : String(slug); };
+// Only http(s) bases are ever turned into an href: web_url comes from data.json, and
+// the page is served to a browser — defence in depth against a javascript: value.
+const safeUrl = u => (typeof u === "string" && /^https?:\/\//i.test(u)) ? u : "";
+const repoUrl   = r => safeUrl(repoOf(r).web_url);
+const issueUrl  = (r, n) => { const b = repoUrl(r); return b ? `${b}/-/issues/${encodeURIComponent(n)}` : ""; };
+const mrUrl     = (r, n) => { const b = repoUrl(r); return b ? `${b}/-/merge_requests/${encodeURIComponent(n)}` : ""; };
+// <a> when the record knows its repo, plain <span> when it does not — never a guess.
+function linkOrText(href, cls, text){
+  if (!href) return el("span", cls, text);
+  const a = el("a", cls, text);
+  a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+  return a;
+}
+
+function fmtDur(sec){
+  if (sec == null) return "—";
+  sec = Math.round(sec);
+  if (sec < 60) return sec + "s";
+  const m = Math.floor(sec/60), s = sec%60;
+  if (m < 60) return s ? `${m}m ${s}s` : `${m}m`;
+  const h = Math.floor(m/60), mm = m%60;
+  return mm ? `${h}h ${mm}m` : `${h}h`;
+}
+// Same as fmtDur but rolls hours over into days (24h+). Split out rather than
+// changing fmtDur itself: queue time (backlog) routinely runs into multi-day
+// spans (#150, e.g. 602112s ~= "6d 23h"), while every existing fmtDur call site
+// deals in sub-day durations and is left as-is to keep this a rendering-only change.
+function fmtDurDays(sec){
+  if (sec == null) return "—";
+  sec = Math.round(sec);
+  if (sec < 60) return sec + "s";
+  const m = Math.floor(sec/60), s = sec%60;
+  if (m < 60) return s ? `${m}m ${s}s` : `${m}m`;
+  const h = Math.floor(m/60), mm = m%60;
+  if (h < 24) return mm ? `${h}h ${mm}m` : `${h}h`;
+  const d = Math.floor(h/24), hh = h%24;
+  return hh ? `${d}d ${hh}h` : `${d}d`;
+}
+function fmtTokens(n){
+  if (n == null) return "—";
+  if (n >= 1e6) return (n/1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n/1e3).toFixed(1) + "k";
+  return String(n);
+}
+function fmtNum(n){ return (n == null) ? "—" : n.toLocaleString("en-US"); }
+function dayOf(iso){ return iso ? String(iso).slice(0,10) : null; }
+function wallSeconds(r){
+  const t = r.timing || {};
+  if (!t.created || !t.closed) return null;
+  return (new Date(t.closed) - new Date(t.created))/1000;
+}
+// Execution time for one report (#151): the sum of timing.stage_seconds,
+// excluding "backlog" (queue wait, #150) and "awaiting-answer" (parked on a
+// user decision) — neither is work, so both are dropped from the sum the same
+// way, by key name, regardless of whether the report carries them at all.
+// Returns null when the report has no stage_seconds object at all (an honest
+// gap — such a report is skipped by callers, never counted as 0 execution).
+function executionSeconds(r){
+  const ss = (r.timing||{}).stage_seconds;
+  if (!ss) return null;
+  return Object.entries(ss).reduce((a,[s,v]) => (s === "backlog" || s === "awaiting-answer") ? a : a + v, 0);
+}
+
+// tooltip
+const TT = $("#tooltip");
+function tipShow(e, html){ TT.innerHTML = html; TT.style.opacity = 1; tipMove(e); }
+function tipMove(e){ TT.style.left = (e.clientX + 12) + "px"; TT.style.top = (e.clientY + 12) + "px"; }
+function tipHide(){ TT.style.opacity = 0; }
+function bindTip(node, html){
+  node.addEventListener("mousemove", e => tipShow(e, html));
+  node.addEventListener("mouseleave", tipHide);
+}
+
+// horizontal bar rows into a container
+function barRows(container, rows, opts){
+  container.innerHTML = "";
+  const max = Math.max(1, ...rows.map(r => r.value));
+  if (!rows.length){ container.appendChild(el("div","empty","no data")); return; }
+  rows.forEach(r => {
+    const row = el("div","barrow");
+    row.appendChild(el("div","lbl", r.label));
+    const track = el("div","track");
+    const fill = el("div","fill");
+    fill.style.width = (100 * r.value / max) + "%";
+    fill.style.background = r.color || "var(--accent)";
+    track.appendChild(fill);
+    row.appendChild(track);
+    row.appendChild(el("div","val", opts && opts.fmt ? opts.fmt(r.value) : String(r.value)));
+    if (r.tip) bindTip(row, r.tip);
+    container.appendChild(row);
+  });
+}
+
+// ---------------------------------------------------------------- data load --
+let ALL = [];
+let META = {};
+let CUR = [];                 // last filtered rows (so a metric toggle can re-render one chart)
+let roleMetric = "tokens";    // "tokens" | "time" — the "By role" chart metric
+let stageMetric = "time";     // "time"   | "tokens" — the "By stage" chart metric
+// No data has ever reached the page yet. Set (only) by applyData(), i.e. by the initial
+// load AND by a successful post-rebuild refresh. Read by render() to keep the load
+// failure on screen instead of overwriting it with a zeroed empty state.
+let DATA_LOADED = false;
+let LOAD_ERROR = "";
+
+// The controls must be live on BOTH branches of the data.json promise. They used to be
+// bound inside boot(), which runs only after a successful load — so on a failed load
+// "Refresh data" stayed visually enabled but did nothing at all (no POST, no state
+// text), on exactly the path where it is the user's only way out. Bound once here,
+// before the fetch, and never re-bound (boot() may run again after a rebuild).
+function bindControls(){
+  ["#f-repo","#f-issue","#f-role","#f-model","#f-from","#f-to"].forEach(s => $(s).addEventListener("change", render));
+  $("#reset").addEventListener("click", () => {
+    $("#f-repo").value = ""; $("#f-issue").value = ""; $("#f-role").value = ""; $("#f-model").value = "";
+    $("#f-from").value = ""; $("#f-to").value = "";
+    render();
+  });
+  $("#rebuild").addEventListener("click", rebuild);
+  $("#rebuild-stop").addEventListener("click", requestStop);
+}
+bindControls();
+
+// The load failure is a page state, not a one-off message: render() repaints it whenever
+// it is asked to draw with no data, so clicking "Reset" cannot silently replace the
+// failure with a "no data" empty state that would read as "the build is empty".
+function showLoadError(){
+  const box = $("#tasklist");
+  box.innerHTML = "";
+  box.appendChild(el("div","empty", LOAD_ERROR));
+  // #20: the rebuild coordinates now live IN data.json's own `rebuild` block, so a
+  // failed load also means the button cannot know whether rebuild is configured —
+  // it stays disabled (updateRebuildAvailability() below), and this hint must not
+  // claim it "works" in that case.
+  box.appendChild(el("div","empty", rebuildConfig()
+    ? "The \"Refresh data\" button works: it triggers a rebuild and will pick up the fresh data.json."
+    : "\"Refresh data\" is unavailable until a data.json load succeeds and reports its rebuild configuration."));
+}
+
+fetch("data.json", {cache:"no-store"})
+  .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(d => boot(d))
+  .catch(err => {
+    LOAD_ERROR = "Failed to load data.json: " + err.message;
+    updateRebuildAvailability();
+    showLoadError();
+  });
+
+// unique helpers over reports
+const rolesOf  = r => [...new Set((r.dispatches||[]).map(d => d.role).filter(Boolean))];
+const modelsOf = r => [...new Set((r.dispatches||[]).map(d => d.model).filter(Boolean))];
+// Repo-qualified Issue key (#10 D3): "<repo-slug>:<issue|none>". Never the bare iid —
+// Issue #140 exists in more than one repo and must never be merged into one bucket.
+const issueKey = r => repoSlug(r) + ":" + (r.issue == null ? "none" : String(r.issue));
+function splitIssueKey(k){ const i = k.lastIndexOf(":"); return [k.slice(0, i), k.slice(i + 1)]; }
+function issueKeyLabel(k){
+  const [slug, iid] = splitIssueKey(k);
+  return repoShort(slug) + (iid === "none" ? " · no Issue" : " #" + iid);
+}
+
+// "A data set arrived" — the initial load and every post-rebuild refresh go through
+// here, so it must stay idempotent: applyData() and both renderToggle() calls rebuild
+// their DOM from scratch (innerHTML = ""), and no listener is attached here any more
+// (see bindControls()), so nothing stacks on a second call.
+function boot(d){
+  applyData(d);
+  renderRoleToggle();
+  renderStageToggle();
+  render();
+}
+
+// Swap in a freshly loaded data.json (initial load AND post-rebuild refresh, D5).
+// Filter selections are preserved across a refresh whenever the chosen value still
+// exists in the new data — a rebuild must not silently reset the user's view.
+function applyData(d){
+  ALL = d.reports || [];
+  META = d;
+  DATA_LOADED = true;         // from now on an empty page means "no reports", not "no data.json"
+
+  const slugs = [...new Set(ALL.map(repoSlug))].sort();
+  REPO_COLOR = new Map(slugs.map((s, i) => [s, REPO_PALETTE[i % REPO_PALETTE.length]]));
+
+  const projects = (META.source && META.source.projects) || [];
+  const gen = META.generated_at ? `generated ${META.generated_at}` : "";
+  const grp = (META.source && META.source.group) ? ` · group ${META.source.group}` : "";
+  const repos = projects.length ? ` · repos: ${projects.length}` : "";
+  const srcmeta = $("#srcmeta");
+  srcmeta.textContent = "";
+  srcmeta.appendChild(document.createTextNode(gen));
+  // Whose result this is (#17): the pipeline's global `id` — the number GitLab's own
+  // UI and pipeline URLs are built from, never the per-project `iid` #10 wrongly
+  // assumed was both (verified against the live instance 2026-08-14). Honestly absent
+  // (no pipeline reference at all, not a dead link) when CI_PIPELINE_ID was absent
+  // from the environment (e.g. a local mine); linkOrText degrades to plain text if a
+  // pipeline_id somehow arrived without a usable pipeline_url.
+  if (META.pipeline_id != null) {
+    srcmeta.appendChild(document.createTextNode(" · pipeline #"));
+    srcmeta.appendChild(linkOrText(safeUrl(META.pipeline_url), null, String(META.pipeline_id)));
+  }
+  srcmeta.appendChild(document.createTextNode(grp + repos + ` · reports: ${ALL.length}`));
+  // Native `title` rather than bindTip(): applyData() runs again after every rebuild,
+  // and re-binding listeners on the same node would stack one per refresh.
+  $("#srcmeta").title = projects.length
+    ? projects.map(p => `${p.slug} — ${p.reports} ${p.reports === 1 ? "report" : "reports"}`).join("\n")
+    : "";
+  updateRebuildAvailability();
+
+  const keep = {
+    repo:  val("#f-repo"), issue: val("#f-issue"),
+    role:  val("#f-role"), model: val("#f-model")
+  };
+  const issues = [...new Set(ALL.map(issueKey))].sort(cmpIssueKey);
+  const roles  = [...new Set(ALL.flatMap(rolesOf))].sort();
+  const models = [...new Set(ALL.flatMap(modelsOf))].sort();
+  fillSelect($("#f-repo"),  "All", slugs.map(s => [s, repoShort(s)]));
+  fillSelect($("#f-issue"), "All", issues.map(i => [i, issueKeyLabel(i)]));
+  fillSelect($("#f-role"),  "All", roles.map(r => [r, r]));
+  fillSelect($("#f-model"), "All", models.map(m => [m, m]));
+  restore("#f-repo", keep.repo); restore("#f-issue", keep.issue);
+  restore("#f-role", keep.role); restore("#f-model", keep.model);
+}
+const val = sel => { const n = $(sel); return n ? n.value : ""; };
+function restore(sel, value){
+  if (!value) return;
+  const n = $(sel);
+  if ([...n.options].some(o => o.value === value)) n.value = value;
+}
+// Repo slug first, then Issue iid numerically, "no Issue" last within its repo.
+function cmpIssueKey(a, b){
+  const [sa, ia] = splitIssueKey(a), [sb, ib] = splitIssueKey(b);
+  if (sa !== sb) return sa < sb ? -1 : 1;
+  if (ia === "none" || ib === "none") return (ia === "none") - (ib === "none");
+  return (+ia) - (+ib);
+}
+
+// metric toggles for the two charts (#145 point 3)
+function renderToggle(box, options, current, onPick){
+  box.innerHTML = "";
+  options.forEach(([val, label]) => {
+    const b = el("button", null, label);
+    if (val === current) b.className = "on";
+    b.addEventListener("click", () => onPick(val));
+    box.appendChild(b);
+  });
+}
+function renderRoleToggle(){
+  renderToggle($("#tg-role"), [["tokens","tokens"],["time","time"]], roleMetric, v => {
+    roleMetric = v; renderRoleToggle(); renderRoleChart(CUR, roleMetric);
+  });
+}
+function renderStageToggle(){
+  renderToggle($("#tg-stage"), [["time","time"],["tokens","tokens"]], stageMetric, v => {
+    stageMetric = v; renderStageToggle(); renderStageChart(CUR, stageMetric);
+  });
+}
+
+function fillSelect(sel, allLabel, pairs){
+  sel.innerHTML = "";
+  const o0 = el("option", null, allLabel); o0.value = ""; sel.appendChild(o0);
+  pairs.forEach(([v,l]) => { const o = el("option", null, l); o.value = v; sel.appendChild(o); });
+}
+
+function currentFilter(){
+  return {
+    repo:  $("#f-repo").value,
+    issue: $("#f-issue").value,
+    role:  $("#f-role").value,
+    model: $("#f-model").value,
+    from:  $("#f-from").value,
+    to:    $("#f-to").value
+  };
+}
+function passes(r, f){
+  if (f.repo  && repoSlug(r) !== f.repo) return false;
+  if (f.issue && issueKey(r) !== f.issue) return false;
+  if (f.role  && !rolesOf(r).includes(f.role)) return false;
+  if (f.model && !modelsOf(r).includes(f.model)) return false;
+  const d = dayOf(r.timing && r.timing.closed);
+  if (f.from && d && d < f.from) return false;
+  if (f.to   && d && d > f.to)   return false;
+  return true;
+}
+
+// ------------------------------------------------------ rebuild button (D5) --
+let rebuilding = false;
+let stopRequested = false;
+let stopWake = null;      // resolves the in-flight wait early when "stop waiting" fires
+function requestStop(){
+  stopRequested = true;
+  if (stopWake) stopWake();
+}
+// #20 Acceptance: when the block is absent the button must state plainly that
+// rebuild is not configured, without waiting for a click. Called from applyData()
+// on every load AND every post-rebuild refresh, so a stale "not configured" message
+// never survives past the moment a rebuild actually starts (rebuild() below always
+// overwrites the state text once it proceeds).
+function updateRebuildAvailability(){
+  if (rebuilding) return;   // a rebuild in flight owns #rebuild-state already
+  const configured = !!rebuildConfig();
+  $("#rebuild").disabled = !configured;
+  if (!configured) setRebuildState("rebuild not configured on this deployment");
+}
+function setRebuildState(text, cls){
+  const n = $("#rebuild-state");
+  n.className = "rbstate" + (cls ? " " + cls : "");
+  // `text` is either a plain string (the common case) or an array of strings/nodes
+  // (#17: the "updated" message embeds a real pipeline link) — replaceChildren()
+  // accepts either shape, turning a bare string into one text node.
+  n.replaceChildren(...(Array.isArray(text) ? text : [text]));
+}
+// The pipeline link and "stop waiting" control are the human's own way to resolve
+// what the page cannot (#10) — shown only while a poll is actually in flight.
+function showRebuildControls(show){
+  $("#rebuild-pipeline-link").hidden = !show;
+  $("#rebuild-stop").hidden = !show;
+}
+async function rebuild(){
+  if (rebuilding) return;               // one rebuild in flight at a time
+  // #20 Acceptance: no config, no request — the button must never POST to
+  // something that cannot work. updateRebuildAvailability() already disables the
+  // button in this case, but this guard covers the deprecated-data-in-hand case too
+  // (e.g. the browser fired the click before disabled= actually took effect).
+  const cfg = rebuildConfig();
+  if (!cfg){
+    setRebuildState("rebuild not configured on this deployment");
+    return;
+  }
+  rebuilding = true;
+  stopRequested = false;
+  $("#rebuild").disabled = true;
+  $("#rebuild-pipeline-link").href = REBUILD.pipelinesUrl;
+  const before = META.generated_at || "";
+  setRebuildState("starting rebuild…");
+  try {
+    // Form-encoded body => Content-Type application/x-www-form-urlencoded, i.e. a CORS
+    // simple request: no preflight, which is the whole reason this works from a static
+    // page on a different origin. The opaque response carries no status, so a rejected
+    // trigger is indistinguishable here from an accepted one — the polling loop below
+    // never turns that silence into a verdict (#10). The trigger URL and the POST
+    // body's ref are built from cfg.api_url/cfg.project_id/cfg.ref rather than a
+    // literal (#20) — data.json's own `rebuild` block is the only source of these
+    // coordinates now.
+    const triggerUrl = `${String(cfg.api_url).replace(/\/+$/, "")}/projects/`
+      + `${encodeURIComponent(cfg.project_id)}/trigger/pipeline`;
+    await fetch(triggerUrl, {
+      method: "POST",
+      mode: "no-cors",
+      body: new URLSearchParams({ token: cfg.trigger_token, ref: cfg.ref })
+    });
+  } catch (err) {
+    // Unlike the poll below, THIS is a fact the browser actually observed (the fetch
+    // itself was rejected before anything crossed the wire) — it stays a hard failure.
+    setRebuildState("failed to start: " + err.message + " — use Run pipeline in GitLab", "err");
+    $("#rebuild").disabled = false; rebuilding = false;
+    return;
+  }
+
+  // No overall timeout (#10 Direction): polling keeps going, backing off per
+  // REBUILD.backoff, until the data actually changes or the human clicks "stop
+  // waiting". The pipeline link is the one place the real outcome is visible.
+  showRebuildControls(true);
+  const t0 = Date.now();
+  let cacheHint = null;
+  while (!stopRequested){
+    const stopped = new Promise(res => { stopWake = res; });
+    await Promise.race([sleep(pollInterval(Date.now() - t0)), stopped]);
+    stopWake = null;
+    if (stopRequested) break;
+
+    setRebuildState(rebuildWording(Date.now() - t0, cacheHint));
+    let fresh = null;
+    try {
+      // Same origin (per `REPORTS_ROOT`, either the report host or Pages serves both
+      // index.html and data.json), so this is an ordinary readable fetch. The destination
+      // republishes the file wholesale; a transient error mid-deploy is normal and simply
+      // retried on the next tick.
+      const resp = await fetch("data.json", {cache:"no-store"});
+      // Cache-Control on data.json's OWN response — a NEIGHBOURING setting to whatever
+      // actually delays a refresh (e.g. the Pages CDN in front of it), not necessarily
+      // the same one. Wording only, never grounds for a verdict (#10 Direction hint).
+      const maxAge = (resp.headers.get("cache-control") || "").match(/max-age=(\d+)/);
+      if (maxAge) cacheHint = fmtDur(Number(maxAge[1]));
+      if (resp.ok) fresh = await resp.json();
+    } catch (err) { /* deploy in flight — retry on the next tick */ }
+    if (fresh && fresh.generated_at && fresh.generated_at !== before){
+      // boot(), not applyData()+render(): when the INITIAL load failed, the metric
+      // toggles were never rendered either, so a rebuild is also the recovery path and
+      // must bring the whole page up, not just the charts. boot() is idempotent.
+      boot(fresh);
+      // Same #17 rule as the source-meta line: `id`/`pipeline_url`, never a hardcoded
+      // instance address, and no reference at all when pipeline_id is null.
+      const updParts = [`updated: ${fresh.generated_at}`];
+      if (fresh.pipeline_id != null) {
+        updParts.push(" (pipeline #");
+        updParts.push(linkOrText(safeUrl(fresh.pipeline_url), null, String(fresh.pipeline_id)));
+        updParts.push(")");
+      }
+      setRebuildState(updParts, "ok");
+      showRebuildControls(false);
+      $("#rebuild").disabled = false; rebuilding = false;
+      return;
+    }
+  }
+  // Reached only via "stop waiting" — a human decision, never a verdict this loop
+  // reaches on its own (#10).
+  setRebuildState("stopped waiting — check the pipeline in GitLab for the actual result");
+  showRebuildControls(false);
+  $("#rebuild").disabled = false; rebuilding = false;
+}
+
+// ------------------------------------------------------------------- render --
+function render(){
+  // Nothing ever loaded (initial fetch failed): drawing the ordinary empty state would
+  // claim "no reports" for what is really "no data.json" — repaint the failure instead.
+  if (!DATA_LOADED){ showLoadError(); return; }
+  const f = currentFilter();
+  const rows = ALL.filter(r => passes(r, f));
+  CUR = rows;
+  $("#count").innerHTML = `<b>${rows.length}</b> of ${ALL.length} tasks`;
+  renderTiles(rows);
+  renderRoleChart(rows, roleMetric);
+  renderStageChart(rows, stageMetric);
+  renderPipeChart(rows);
+  renderTrend(rows);
+  renderRepoRollup(rows);
+  renderIssueRollup(rows);
+  renderTasks(rows);
+}
+
+function renderTiles(rows){
+  const disp = rows.reduce((a,r)=> a + (r.dispatches||[]).length, 0);
+  let tokens = 0, tokKnown = false;
+  rows.forEach(r => (r.dispatches||[]).forEach(d => { if (d.tokens != null){ tokens += d.tokens; tokKnown = true; } }));
+  let pOk=0, pAll=0;
+  rows.forEach(r => (r.pipelines||[]).forEach(p => { pAll++; if (p.status==="success") pOk++; }));
+  const commits = rows.reduce((a,r)=> a + ((r.code&&r.code.commits)||0), 0);
+  const added = rows.reduce((a,r)=> a + ((r.code&&r.code.loc_added)||0), 0);
+  const removed = rows.reduce((a,r)=> a + ((r.code&&r.code.loc_removed)||0), 0);
+  const tests = rows.reduce((a,r)=> a + ((r.code&&r.code.tests_added)||0), 0);
+  // Execution time (#151): averaged only over reports that HAVE stage_seconds —
+  // a report without it is skipped entirely, never folded in as a 0 (that would
+  // silently pull the average down and misrepresent reports with no telemetry).
+  const execs = rows.map(executionSeconds).filter(v => v != null);
+  const avgExec = execs.length ? execs.reduce((a,b)=>a+b,0)/execs.length : null;
+  const parks = rows.reduce((a,r)=> a + (((r.timing||{}).awaiting_answer||{}).parks||0), 0);
+  const revProb = rows.reduce((a,r)=> a + reviewProblemsOf(r), 0);
+  const qaProb  = rows.reduce((a,r)=> a + qaProblemsOf(r), 0);
+  const repos = new Set(rows.map(repoSlug)).size;
+
+  const tiles = [
+    ["Tasks", rows.length, repos ? `repos: ${repos}` : ""],
+    ["Dispatches", disp, parks ? `parks: ${parks}` : ""],
+    ["Tokens", tokKnown ? fmtTokens(tokens) : "—", tokKnown ? "" : "no data"],
+    ["Pipelines", pAll, pAll ? `${Math.round(100*pOk/pAll)}% successful` : ""],
+    ["Problems found", revProb + qaProb, `review ${revProb} · QA ${qaProb}`],
+    ["Commits", commits, `tests: +${tests}`],
+    ["Lines of code", `+${fmtNum(added)}`, `−${fmtNum(removed)}`],
+    // Execution time (#151), NOT wall-clock: sum of a report's work-stage seconds,
+    // excluding "backlog" (queue) and "awaiting-answer" (parked on the user) — the
+    // user doesn't care how long a task sat in GitLab, only how long it took to work.
+    // The wall-clock figure still lives per-task and per-Issue, explicitly labeled.
+    ["Avg execution time", fmtDur(avgExec), "sum of work stages, excluding queue and waits"],
+  ];
+  const box = $("#tiles"); box.innerHTML = "";
+  tiles.forEach(([k,v,sub]) => {
+    const t = el("div","tile");
+    t.appendChild(el("div","k",k));
+    t.appendChild(el("div","v", String(v)));
+    if (sub) t.appendChild(el("div","sub", sub));
+    box.appendChild(t);
+  });
+}
+
+// "By role" chart — metric is "tokens" (dispatch tokens per role) or "time"
+// (dispatch ended-started windows per role). null values are skipped (honest gap).
+function renderRoleChart(rows, metric){
+  const isTok = metric === "tokens";
+  const fmt = isTok ? fmtTokens : fmtDur;
+  const unit = isTok ? "tokens" : "spent";
+  const byRole = {};
+  rows.forEach(r => (r.dispatches||[]).forEach(d => {
+    if (!d.role) return;
+    const v = isTok ? d.tokens : dispatchSeconds(d);
+    if (v == null) return;                    // never counted as 0
+    byRole[d.role] = (byRole[d.role]||0) + v;
+  }));
+  const data = Object.entries(byRole).sort((a,b)=>b[1]-a[1])
+    .map(([role,v]) => ({label:role, value:v, color:roleColor(role),
+      tip:`<b>${esc(role)}</b>: ${fmt(v)} ${unit}`}));
+  barRows($("#ch-role"), data, {fmt});
+}
+
+// "By stage" chart — metric is "time" (stage_seconds per stage) or "tokens"
+// (dispatch tokens folded onto stages via the pinned ROLE_STAGE map). null tokens
+// are skipped (honest gap), unmapped roles go to an explicit "other" bucket.
+// Backlog (queue wait, not execution) is excluded from BOTH metrics (#150): the
+// time branch drops the "backlog" key explicitly; the tokens branch never had it
+// in the first place since ROLE_STAGE has no entry mapping to it. This chart is
+// meant to read as execution time/tokens only — queue time is shown separately
+// on each task card (taskCard), never folded into a stage-sum aggregate.
+function renderStageChart(rows, metric){
+  const isTok = metric === "tokens";
+  const fmt = isTok ? fmtTokens : fmtDur;
+  const unit = isTok ? "tokens" : "spent";
+  const byStage = {};
+  if (isTok){
+    rows.forEach(r => (r.dispatches||[]).forEach(d => {
+      if (d.tokens == null) return;           // never counted as 0
+      const st = ROLE_STAGE[d.role] || "other";
+      byStage[st] = (byStage[st]||0) + d.tokens;
+    }));
+  } else {
+    rows.forEach(r => Object.entries((r.timing||{}).stage_seconds||{}).forEach(([s,sec]) => {
+      if (s === "backlog") return;            // queue wait, not execution (#150)
+      byStage[s] = (byStage[s]||0) + sec;
+    }));
+  }
+  const order = ["planning","tests","impl","review","verify","awaiting-answer","other"];
+  const data = Object.entries(byStage)
+    .sort((a,b)=> (order.indexOf(a[0])+1||99) - (order.indexOf(b[0])+1||99))
+    .map(([s,v]) => ({label:s, value:v, color:stageColor(s), tip:`<b>${esc(s)}</b>: ${fmt(v)} ${unit}`}));
+  barRows($("#ch-stage"), data, {fmt});
+}
+
+function renderPipeChart(rows){
+  const byStatus = {}; let total = 0;
+  rows.forEach(r => (r.pipelines||[]).forEach(p => { byStatus[p.status] = (byStatus[p.status]||0)+1; total++; }));
+  const box = $("#ch-pipes"); box.innerHTML = "";
+  if (!total){ box.appendChild(el("div","empty","no data")); return; }
+
+  // stacked single bar
+  const order = ["success","failed","running","canceled","skipped"];
+  const keys = Object.keys(byStatus).sort((a,b)=> (order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
+  const bar = el("div"); bar.style.display="flex"; bar.style.height="26px";
+  bar.style.borderRadius="8px"; bar.style.overflow="hidden"; bar.style.margin="4px 0 14px";
+  keys.forEach(k => {
+    const seg = el("div"); seg.style.width = (100*byStatus[k]/total)+"%";
+    seg.style.background = statusColor(k);
+    bindTip(seg, `<b>${esc(k)}</b>: ${byStatus[k]} (${Math.round(100*byStatus[k]/total)}%)`);
+    bar.appendChild(seg);
+  });
+  box.appendChild(bar);
+
+  // per-kind breakdown rows
+  const byKind = {};
+  rows.forEach(r => (r.pipelines||[]).forEach(p => {
+    const k = p.kind || "—"; byKind[k] = byKind[k]||{ok:0,all:0,sec:0};
+    byKind[k].all++; byKind[k].sec += (p.seconds||0); if (p.status==="success") byKind[k].ok++;
+  }));
+  const data = Object.entries(byKind).map(([k,v]) => ({
+    label:k, value:v.all, color:"var(--accent)",
+    tip:`<b>${esc(k)}</b>: ${v.ok}/${v.all} successful · ${fmtDur(v.sec)} total`
+  }));
+  barRows(box.appendChild(el("div")), data, {fmt: v => v + (v === 1 ? " run" : " runs")});
+
+  const leg = el("div","legend");
+  keys.forEach(k => {
+    const it = el("span","it");
+    const d = el("span","dot"); d.style.background = statusColor(k);
+    it.appendChild(d); it.appendChild(el("span",null, `${k} (${byStatus[k]})`));
+    leg.appendChild(it);
+  });
+  box.appendChild(leg);
+}
+
+function renderTrend(rows){
+  const byDay = {};
+  rows.forEach(r => {
+    const d = dayOf(r.timing && r.timing.closed); if (!d) return;
+    byDay[d] = byDay[d] || {tasks:0, tokens:0};
+    byDay[d].tasks++;
+    (r.dispatches||[]).forEach(x => { if (x.tokens != null) byDay[d].tokens += x.tokens; });
+  });
+  const days = Object.keys(byDay).sort();
+  const box = $("#ch-trend"); box.innerHTML = "";
+  if (!days.length){ box.appendChild(el("div","empty","no data")); return; }
+
+  // Give every day a fixed pixel slot so the chart never collapses (the old
+  // (W-pad*2)/n - 8 width went <=0 past ~63 days). The SVG width grows with the
+  // day count and the box scrolls horizontally; bars/labels stay a readable size,
+  // so it scales to hundreds of days. Dense charts drop per-bar text to avoid
+  // overlap (the tooltip still carries the exact figures).
+  const H = 150, pad = 26, slot = 34;
+  const W = Math.max(560, pad*2 + days.length*slot);
+  const bw = Math.max(3, Math.min(46, slot - 8));
+  const showLabels = days.length <= 40;
+  const maxT = Math.max(1, ...days.map(d => byDay[d].tasks));
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.width = W + "px"; svg.style.maxWidth = "none";  // override the global svg{width:100%}
+  // baseline
+  const base = document.createElementNS(svgNS,"line");
+  base.setAttribute("x1",pad); base.setAttribute("x2",W-pad);
+  base.setAttribute("y1",H-pad); base.setAttribute("y2",H-pad);
+  base.setAttribute("stroke","var(--line)"); svg.appendChild(base);
+
+  const step = (W - pad*2) / days.length;
+  days.forEach((d,i) => {
+    const v = byDay[d].tasks;
+    const h = (H - pad*2) * v / maxT;
+    const x = pad + i*step + (step-bw)/2;
+    const y = (H-pad) - h;
+    const rect = document.createElementNS(svgNS,"rect");
+    rect.setAttribute("x",x); rect.setAttribute("y",y);
+    rect.setAttribute("width",bw); rect.setAttribute("height",Math.max(2,h));
+    rect.setAttribute("rx",4); rect.setAttribute("fill","var(--accent)");
+    bindTip(rect, `<b>${esc(d)}</b>: ${v} tasks · ${fmtTokens(byDay[d].tokens)} tokens`);
+    svg.appendChild(rect);
+    if (showLabels){
+      // value label
+      const tv = document.createElementNS(svgNS,"text");
+      tv.setAttribute("x", x+bw/2); tv.setAttribute("y", y-4);
+      tv.setAttribute("text-anchor","middle"); tv.setAttribute("font-size","11");
+      tv.setAttribute("fill","var(--muted)"); tv.textContent = v;
+      svg.appendChild(tv);
+      // date label
+      const td = document.createElementNS(svgNS,"text");
+      td.setAttribute("x", x+bw/2); td.setAttribute("y", H-pad+15);
+      td.setAttribute("text-anchor","middle"); td.setAttribute("font-size","10");
+      td.setAttribute("fill","var(--muted)"); td.textContent = d.slice(5);
+      svg.appendChild(td);
+    }
+  });
+  const scroller = el("div");
+  scroller.style.overflowX = "auto";
+  scroller.appendChild(svg);
+  box.appendChild(scroller);
+}
+
+// "By repository" (#10 D6) — tasks / tokens / execution time per repo. Execution
+// time is the SUM of executionSeconds() over the reports that carry stage_seconds;
+// reports without it are skipped (never folded in as 0), and the tooltip states how
+// many reports the figure actually covers, so a partial sum is never read as total.
+function renderRepoRollup(rows){
+  const byRepo = {};
+  rows.forEach(r => {
+    const k = repoSlug(r);
+    const b = byRepo[k] = byRepo[k] || {tasks:0, tokens:0, tokKnown:false, exec:0, execN:0, url:repoUrl(r)};
+    b.tasks++;
+    (r.dispatches||[]).forEach(d => { if (d.tokens != null){ b.tokens += d.tokens; b.tokKnown = true; } });
+    const e = executionSeconds(r);
+    if (e != null){ b.exec += e; b.execN++; }
+  });
+  const box = $("#repo-rollup"); box.innerHTML = "";
+  const keys = Object.keys(byRepo).sort();
+  if (!keys.length){ box.appendChild(el("div","empty","no data")); return; }
+  const grid = el("div"); grid.style.display="grid";
+  grid.style.gridTemplateColumns="repeat(auto-fit,minmax(230px,1fr))"; grid.style.gap="12px";
+  keys.forEach(k => {
+    const b = byRepo[k];
+    const c = el("div","tile");
+    c.style.borderLeft = "3px solid " + repoColor(k);
+    const head = el("div","k");
+    head.appendChild(linkOrText(b.url, null, repoShort(k)));
+    c.appendChild(head);
+    c.appendChild(el("div","v", b.tasks + (b.tasks === 1 ? " task" : " tasks")));
+    const sub = el("div","sub");
+    sub.textContent = `${b.tokKnown ? fmtTokens(b.tokens) + " tok · " : ""}`
+      + `execution ${b.execN ? fmtDur(b.exec) : "—"}`;
+    c.appendChild(sub);
+    bindTip(c, `<b>${esc(k)}</b><br>tasks: ${b.tasks}`
+      + `<br>tokens: ${b.tokKnown ? fmtTokens(b.tokens) : "no data"}`
+      + `<br>execution: ${b.execN ? fmtDur(b.exec) : "no data"}`
+      + ` (${b.execN} of ${b.tasks} reports)`
+      + `<br>avg per task: ${b.execN ? fmtDur(b.exec / b.execN) : "—"}`);
+    grid.appendChild(c);
+  });
+  box.appendChild(grid);
+}
+
+function renderIssueRollup(rows){
+  const byIssue = {};
+  rows.forEach(r => {
+    const k = issueKey(r);
+    byIssue[k] = byIssue[k] || {tasks:0, tokens:0, tokKnown:false, pOk:0, pAll:0, sec:0,
+                               slug:repoSlug(r), url:issueUrl(r, r.issue)};
+    const b = byIssue[k];
+    b.tasks++;
+    (r.dispatches||[]).forEach(d => { if (d.tokens != null){ b.tokens += d.tokens; b.tokKnown = true; } });
+    (r.pipelines||[]).forEach(p => { b.pAll++; if (p.status==="success") b.pOk++; });
+    const w = wallSeconds(r); if (w != null) b.sec += w;
+  });
+  const box = $("#issue-rollup"); box.innerHTML = "";
+  const keys = Object.keys(byIssue).sort(cmpIssueKey);
+  if (!keys.length){ box.appendChild(el("div","empty","no data")); return; }
+  const grid = el("div"); grid.style.display="grid";
+  grid.style.gridTemplateColumns="repeat(auto-fit,minmax(220px,1fr))"; grid.style.gap="12px";
+  keys.forEach(k => {
+    const b = byIssue[k];
+    const [, iid] = splitIssueKey(k);
+    const c = el("div","tile");
+    c.style.borderLeft = "3px solid " + repoColor(b.slug);
+    // The Issue iid is meaningless without its repo (#10 D3) — the label always
+    // carries the repo, and the link is built from that record's own repo.web_url.
+    const head = el("div","k");
+    head.appendChild(el("span", null, repoShort(b.slug) + " · "));
+    head.appendChild(iid === "none"
+      ? el("span", null, "no Issue — standalone chore tasks")
+      : linkOrText(b.url, null, "Issue #" + iid));
+    c.appendChild(head);
+    c.appendChild(el("div","v", b.tasks + (b.tasks===1 ? " task" : " tasks")));
+    const sub = el("div","sub");
+    // b.sec is a sum of wallSeconds() (created→closed per task, includes queue
+    // wait) — labeled explicitly so it is never read as execution time (#150).
+    sub.textContent = `${b.tokKnown ? fmtTokens(b.tokens)+" tok · " : ""}`
+      + `${b.pAll ? `${b.pOk}/${b.pAll} pipelines · ` : ""}${fmtDur(b.sec)} (created→closed)`;
+    c.appendChild(sub);
+    grid.appendChild(c);
+  });
+  box.appendChild(grid);
+}
+
+function renderTasks(rows){
+  const box = $("#tasklist"); box.innerHTML = "";
+  if (!rows.length){ box.appendChild(el("div","empty","No tasks match the current filter.")); return; }
+  // newest first
+  const sorted = [...rows].sort((a,b)=> String((b.timing||{}).closed||"").localeCompare(String((a.timing||{}).closed||"")));
+  sorted.forEach(r => box.appendChild(taskCard(r)));
+}
+
+function taskCard(r){
+  const card = el("div","task");
+
+  // header — the task iid links to ITS OWN repo's issue (#10 D3), never a shared base.
+  const hd = el("div","hd");
+  hd.appendChild(linkOrText(issueUrl(r, r.task), "id", "#" + r.task));
+  hd.appendChild(r.issue == null
+    ? el("span","badge soft", "no Issue")
+    : linkOrText(issueUrl(r, r.issue), "badge soft", "Issue #" + r.issue));
+  // repo chip (#10 D6) — the card's answer to "which of the three #142 is this?"
+  const slug = repoSlug(r);
+  const rc = linkOrText(repoUrl(r), "chip repo", repoShort(slug));
+  const rdot = el("span","dot"); rdot.style.background = repoColor(slug);
+  rc.insertBefore(rdot, rc.firstChild);
+  bindTip(rc, esc(slug));
+  hd.appendChild(rc);
+  if (r.branch) hd.appendChild(el("span","br", r.branch));
+  const sp = el("span","spacer"); hd.appendChild(sp);
+  // route badges
+  const route = el("span","route");
+  (r.route||[]).forEach(s => {
+    const b = el("span","badge", s); b.style.background = stageColor(s); route.appendChild(b);
+  });
+  hd.appendChild(route);
+  card.appendChild(hd);
+
+  // stage time bar — execution stages only. "backlog" is queue wait, not
+  // execution time, so it is excluded here (#150) and surfaced separately in
+  // the meta line below (`queued`) instead of being folded into this bar.
+  const ss = (r.timing||{}).stage_seconds || {};
+  const stages = Object.entries(ss).filter(([s]) => s !== "backlog");
+  const total = stages.reduce((a,[,v])=>a+v,0);
+  if (total > 0){
+    const bar = el("div","stagebar");
+    stages.forEach(([s,v]) => {
+      const seg = el("span"); seg.style.width = (100*v/total)+"%"; seg.style.background = stageColor(s);
+      bindTip(seg, `<b>${esc(s)}</b>: ${fmtDur(v)}`);
+      bar.appendChild(seg);
+    });
+    card.appendChild(bar);
+    const leg = el("div","legend");
+    stages.forEach(([s,v]) => {
+      const it = el("span","it");
+      const d = el("span","dot"); d.style.background = stageColor(s);
+      it.appendChild(d); it.appendChild(el("span",null,`${s} ${fmtDur(v)}`));
+      leg.appendChild(it);
+    });
+    card.appendChild(leg);
+  }
+
+  // dispatches
+  if ((r.dispatches||[]).length){
+    const disp = el("div","disp");
+    r.dispatches.forEach(d => {
+      const chip = el("span","chip");
+      const dot = el("span","dot"); dot.style.background = roleColor(d.role); chip.appendChild(dot);
+      const txt = `${d.role}${d.model?" · "+d.model:""}${d.kind?" · "+d.kind:""} · ${fmtTokens(d.tokens)}`;
+      chip.appendChild(el("span",null,txt));
+      disp.appendChild(chip);
+    });
+    card.appendChild(disp);
+  }
+
+  // pipelines
+  if ((r.pipelines||[]).length){
+    const pipes = el("div","pipes");
+    r.pipelines.forEach(p => {
+      const pw = el("span","pipe");
+      const d = el("span","dot"); d.style.background = statusColor(p.status); pw.appendChild(d);
+      pw.appendChild(el("span",null, `${p.kind||"?"} ${fmtDur(p.seconds)}`));
+      if (p.note) bindTip(pw, esc(p.note));
+      pipes.appendChild(pw);
+    });
+    card.appendChild(pipes);
+  }
+
+  // meta line
+  const meta = el("div","metaline");
+  const c = r.code || {};
+  // `label` is always a fixed literal below; `val` may carry report-derived text
+  // (module names, rework caps), so it is esc()-escaped — the page is served publicly.
+  const add = (label, val) => { const s = el("span"); s.innerHTML = `${label}: <b>${esc(val)}</b>`; meta.appendChild(s); };
+  add("time (created→closed)", fmtDur(wallSeconds(r)));
+  // Execution time (#151) — same formula as the "Avg execution time" tile, so
+  // the tile reconciles by eye against this per-task figure. Omitted (not "0")
+  // when the report has no stage_seconds at all.
+  const exec = executionSeconds(r);
+  if (exec != null) add("execution", fmtDur(exec));
+  // Queue wait, shown as its own item — distinct from the execution stage bar
+  // above (#150). Older reports may lack the "backlog" key entirely; then this
+  // is simply omitted, same as the other optional fields below.
+  if (ss.backlog != null) add("queued", fmtDurDays(ss.backlog));
+  add("commits", (c.commits!=null?c.commits:"—"));
+  add("code", `+${fmtNum(c.loc_added||0)} / −${fmtNum(c.loc_removed||0)}`);
+  if (c.tests_added) add("tests", "+"+c.tests_added);
+  if ((c.modules||[]).length) add("modules", c.modules.join(", "));
+  if (r.mr) {
+    // `mr` is numeric by schema; coerce and fall back to the raw text if a note ever
+    // carried a non-numeric value. The link, when built, points at THIS record's repo
+    // (#10 D3) — an MR iid is per-project just like an issue iid.
+    const mrNum = Number(r.mr);
+    const label = "!" + (Number.isFinite(mrNum) ? mrNum : String(r.mr));
+    const s = el("span");
+    s.appendChild(document.createTextNode("MR: "));
+    s.appendChild(linkOrText(Number.isFinite(mrNum) ? mrUrl(r, mrNum) : "", "mr", label));
+    meta.appendChild(s);
+  }
+  const parks = ((r.timing||{}).awaiting_answer||{}).parks || 0;
+  if (parks) add("parks", parks);
+  card.appendChild(meta);
+
+  // review / QA problem stats with per-round drill-down (#145 point 2)
+  const rb = reworkBlock(r);
+  if (rb) card.appendChild(rb);
+
+  return card;
+}
+
+// Integer for display: the numeric value when finite, an em-dash for null, else the
+// raw value coerced to text. Everything here is rendered via textContent (el()/
+// createTextNode), so it is XSS-safe regardless — this only keeps figures clean.
+const fmtInt = n => { const x = Number(n); return Number.isFinite(x) ? String(x) : (n == null ? "—" : String(n)); };
+const capText = c => { const x = Number(c); return Number.isFinite(x) ? String(x) : "?"; };
+
+// The review + QA problem lines for one report, each an expandable <details> of its
+// ordered rounds (round N: counts + by_severity chips). Returns null when neither
+// review nor QA ran. Built entirely with el()/createTextNode — no innerHTML sinks.
+function reworkBlock(r){
+  const hasR = r.review && (r.review.rounds||[]).length;
+  const hasQ = r.qa && (r.qa.rounds||[]).length;
+  if (!hasR && !hasQ) return null;
+  const box = el("div","probline");
+  if (hasR) box.appendChild(roundsDetails("Review problems total", r.review, "review"));
+  if (hasQ) box.appendChild(roundsDetails("QA problems total", r.qa, "qa"));
+  return box;
+}
+
+function roundsDetails(label, obj, kind){
+  const rounds = obj.rounds || [];
+  const isRev = kind === "review";
+  const total = rounds.reduce((a, rd) => a + ((isRev ? rd.threads : rd.bugs) || 0), 0);
+  const det = el("details","rounds");
+  const sum = el("summary");
+  sum.appendChild(el("span","caret","▶"));
+  const lab = el("span");
+  lab.appendChild(document.createTextNode(label + ": "));
+  lab.appendChild(el("b", null, String(total)));
+  lab.appendChild(document.createTextNode(` · rounds ${rounds.length}/${capText(obj.cap)}`));
+  sum.appendChild(lab);
+  det.appendChild(sum);
+  rounds.forEach(rd => {
+    const row = el("div","round");
+    row.appendChild(el("span","rn", "Round " + fmtInt(rd.round)));
+    row.appendChild(el("span", null, isRev
+      ? `threads: ${fmtInt(rd.threads)}${rd.rejected ? `, rejected ${fmtInt(rd.rejected)}` : ""}`
+      : `bugs: ${fmtInt(rd.bugs)}, red tests: ${fmtInt(rd.red_tests)}${rd.rejected ? `, rejected ${fmtInt(rd.rejected)}` : ""}`));
+    const bs = rd.by_severity || {};
+    [["blocker", bs.blocker], ["major", bs.major], ["minor", bs.minor]].forEach(([sv, cnt]) => {
+      if (cnt) row.appendChild(el("span", "sev " + sv, `${sv} ${fmtInt(cnt)}`));
+    });
+    det.appendChild(row);
+  });
+  return det;
+}
+</script>
+</body>
+</html>
