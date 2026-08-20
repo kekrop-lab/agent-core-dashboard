@@ -259,9 +259,17 @@ const ROLE_STAGE = { coder:"impl", devops:"impl", reviewer:"review", qa:"verify"
 // publish to either report host or Pages, per `REPORTS_ROOT`), so the page can
 // refresh itself by firing that pipeline through a CI **trigger token**. The form-
 // encoded POST is a CORS "simple request" (no preflight), which is why a static
-// page can fire it; the response is deliberately opaque (`mode:"no-cors"`), never
-// read — the page watches its OWN data.json instead (same origin, no CORS), polling
-// until `generated_at` changes — indicating that fresh data has been published.
+// page can fire it.
+//
+// #21: `mode:"no-cors"` is gone — CORS on this instance is open (including preflight
+// on the read endpoints below, verified), so the trigger response is now read like
+// any other fetch. It carries the created pipeline's `id` and `web_url`, which is what
+// makes the rest of this section possible: a real per-pipeline link instead of the old
+// generic pipelines-list one, and a live status poll instead of guessing from whether
+// data.json changed. The completion signal stays data.json (its own `pipeline_id`
+// landing exactly this id, never merely "changed" — a foreign republish racing the
+// wait must not be mistaken for this one's result), because that is the only place
+// "published, not merely finished" is actually visible.
 //
 // HONEST CAVEAT (recorded in the task and the README): the trigger token, once
 // configured, is readable by anyone who can open the dashboard, so anyone able to
@@ -269,18 +277,12 @@ const ROLE_STAGE = { coder:"impl", devops:"impl", reviewer:"review", qa:"verify"
 // stack ONLY — do not copy this pattern to anything exposed. The GitLab UI "Run
 // pipeline" button stays the fallback whenever this one cannot be used.
 //
-// #20: the trigger coordinates (API base, project id, trigger token, ref) are no
-// longer literals here — a literal shipped verbatim to the public mirror, since
-// index.html is in the publish ALLOWLIST. They now live in data.json's optional
-// `rebuild` block (META.rebuild, written by build.py from CI variables) and are
-// read at click time via rebuildConfig(); this object keeps only what has no
-// reader in that block — a page-side display link and the polling schedule.
+// #20: the trigger coordinates (API base, project id, trigger token, ref, and now
+// #21's read_token) are no longer literals here — a literal shipped verbatim to the
+// public mirror, since index.html is in the publish ALLOWLIST. They live in
+// data.json's optional `rebuild` block (META.rebuild, written by build.py from CI
+// variables) and are read at click time via rebuildConfig().
 const REBUILD = {
-  // The dashboard's OWN pipelines list — the only place the trigger POST's actual
-  // outcome is ever visible (#10) — not a mined-record link, so it does not fall
-  // under the "no hardcoded project base URL" rule (that rule is about repo-qualified
-  // links built from data.json's own `repo` annotation).
-  pipelinesUrl: "http://localhost:8929/kekrop-lab/dashboards/dashboard/-/pipelines",
   // Backoff schedule (#10 Direction): [uptoMs, intervalMs] pairs in order; once elapsed
   // time passes every listed threshold, fallbackIntervalMs applies for as long as
   // polling continues. No overall timeout — see rebuild() for why.
@@ -300,17 +302,25 @@ function pollInterval(elapsedMs){
   for (const [upto, ms] of REBUILD.backoff) if (elapsedMs < upto) return ms;
   return REBUILD.fallbackIntervalMs;
 }
-// #10: the trigger POST's outcome is unobservable (`mode:"no-cors"`) and the cache
-// delay before a fresh data.json actually shows up is a property of whichever server
-// hosts the page — no timeout value is ever "correct" (near zero once this instance
-// stops using Pages, ~10min by default elsewhere, not configurable at all on
-// gitlab.com). So the wording never turns silence into a verdict: it stays neutral
-// early, then — at the SAME thresholds the backoff schedule above changes interval at
-// — starts naming BOTH possible causes, so the timer changes only what is said, never
-// what is claimed.
-function rebuildWording(elapsedMs, cacheHint){
+// #10/#21: the cache delay before a fresh data.json actually shows up is a property
+// of whichever server hosts the page — no timeout value is ever "correct" (near zero
+// once this instance stops using Pages, ~10min by default elsewhere, not configurable
+// at all on gitlab.com) — so the wording never turns silence into a verdict on its own.
+// `pipelineStatus` is the one thing #21 makes newly observable: when the status poll
+// has actually seen "pending"/"running"/"success" for THIS pipeline, say so plainly —
+// that is now a fact, not a guess. `null` means genuinely unknown (no `read_token` in
+// this deployment's `rebuild` block, or every poll of the status endpoint has failed
+// so far for its own reasons) and falls back to the same neutral, time-based wording
+// #10 established — never claiming a status the page never actually saw. A "failed"
+// pipeline never reaches this function: rebuild() reports that as a hard failure and
+// stops waiting outright.
+function rebuildWording(elapsedMs, cacheHint, pipelineStatus){
   const dur = fmtDur(elapsedMs / 1000);
   const hint = cacheHint ? ` (the page's own cache header allows up to ${cacheHint})` : "";
+  if (pipelineStatus === "success")
+    return `pipeline succeeded — waiting for the published data.json to catch up… ${dur}${hint}`;
+  if (pipelineStatus === "running") return `pipeline running… ${dur}`;
+  if (pipelineStatus === "pending") return `pipeline pending… ${dur}`;
   if (elapsedMs < 60 * 1000) return `waiting for rebuild… ${dur}`;
   if (elapsedMs < 5 * 60 * 1000)
     return `still waiting… ${dur} — the pipeline may still be running, or the page `
@@ -661,10 +671,50 @@ function setRebuildState(text, cls){
   n.replaceChildren(...(Array.isArray(text) ? text : [text]));
 }
 // The pipeline link and "stop waiting" control are the human's own way to resolve
-// what the page cannot (#10) — shown only while a poll is actually in flight.
-function showRebuildControls(show){
-  $("#rebuild-pipeline-link").hidden = !show;
-  $("#rebuild-stop").hidden = !show;
+// what the page cannot (#10) — but the two have different lifecycles, not one shared
+// "is a poll in flight" flag: "stop waiting" only makes sense while there is still
+// something to wait FOR, so it goes away the moment the loop itself ends, on every
+// terminal path. The pipeline link stays useful for as long as its specific pipeline
+// might still hold the answer a message on screen is pointing at — which is every
+// terminal path EXCEPT success, where boot() has already replaced the page's data with
+// that pipeline's own result and there is nothing left in it to go look up by hand.
+// Call with two independent flags rather than one "show" bit, precisely so a call site
+// can never hide the link while its own message still tells the user to go check it
+// (#21 rework r2 — that mismatch was the bug).
+function showRebuildControls(link, stop){
+  $("#rebuild-pipeline-link").hidden = !link;
+  $("#rebuild-stop").hidden = !stop;
+}
+// #21: the live pipeline-status poll. `read_token` is optional in the `rebuild`
+// block (#20's envelope contract, never widened here), so its absence is a normal,
+// silent "status unknown" — not an error. Equally, a poll that fails for its OWN
+// reasons (network, an expired read_token, a 401/403/404 from this endpoint) is
+// unobservable, never the pipeline failing: it returns null exactly like the
+// no-token case, and the caller's last known status (or none) simply carries over.
+async function fetchPipelineStatus(cfg, pipelineId){
+  if (!cfg.read_token) return null;
+  try {
+    const url = `${String(cfg.api_url).replace(/\/+$/, "")}/projects/`
+      + `${encodeURIComponent(cfg.project_id)}/pipelines/${encodeURIComponent(pipelineId)}`;
+    const resp = await fetch(url, { headers: { "PRIVATE-TOKEN": cfg.read_token } });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return typeof data.status === "string" ? data.status : null;
+  } catch (err) { return null; }
+}
+// Named only once the pipeline is actually known to have failed (rebuild() below) —
+// best-effort: a failure to fetch the job name never blocks reporting the pipeline
+// failure itself, it only means the job name is left out.
+async function fetchFailedJobName(cfg, pipelineId){
+  if (!cfg.read_token) return null;
+  try {
+    const url = `${String(cfg.api_url).replace(/\/+$/, "")}/projects/`
+      + `${encodeURIComponent(cfg.project_id)}/pipelines/${encodeURIComponent(pipelineId)}/jobs?scope[]=failed`;
+    const resp = await fetch(url, { headers: { "PRIVATE-TOKEN": cfg.read_token } });
+    if (!resp.ok) return null;
+    const jobs = await resp.json();
+    return (Array.isArray(jobs) && jobs[0] && typeof jobs[0].name === "string") ? jobs[0].name : null;
+  } catch (err) { return null; }
 }
 async function rebuild(){
   if (rebuilding) return;               // one rebuild in flight at a time
@@ -680,25 +730,40 @@ async function rebuild(){
   rebuilding = true;
   stopRequested = false;
   $("#rebuild").disabled = true;
-  $("#rebuild-pipeline-link").href = REBUILD.pipelinesUrl;
-  const before = META.generated_at || "";
   setRebuildState("starting rebuild…");
+  let pipelineId, pipelineUrl;
   try {
     // Form-encoded body => Content-Type application/x-www-form-urlencoded, i.e. a CORS
     // simple request: no preflight, which is the whole reason this works from a static
-    // page on a different origin. The opaque response carries no status, so a rejected
-    // trigger is indistinguishable here from an accepted one — the polling loop below
-    // never turns that silence into a verdict (#10). The trigger URL and the POST
-    // body's ref are built from cfg.api_url/cfg.project_id/cfg.ref rather than a
-    // literal (#20) — data.json's own `rebuild` block is the only source of these
-    // coordinates now.
+    // page on a different origin. The trigger URL and the POST body's ref are built
+    // from cfg.api_url/cfg.project_id/cfg.ref rather than a literal (#20) — data.json's
+    // own `rebuild` block is the only source of these coordinates.
     const triggerUrl = `${String(cfg.api_url).replace(/\/+$/, "")}/projects/`
       + `${encodeURIComponent(cfg.project_id)}/trigger/pipeline`;
-    await fetch(triggerUrl, {
+    const resp = await fetch(triggerUrl, {
       method: "POST",
-      mode: "no-cors",
       body: new URLSearchParams({ token: cfg.trigger_token, ref: cfg.ref })
     });
+    // #21: CORS is open on this instance (verified, including preflight), so the
+    // response is read instead of fired blind (#10's `mode:"no-cors"`) — a non-2xx
+    // here is now a real, observed failure, not a guess.
+    if (!resp.ok){
+      setRebuildState(`failed to start: trigger returned HTTP ${resp.status} — use Run pipeline in GitLab`, "err");
+      $("#rebuild").disabled = false; rebuilding = false;
+      return;
+    }
+    const triggered = await resp.json();
+    pipelineId = triggered && triggered.id;
+    pipelineUrl = triggered && triggered.web_url;
+    if (typeof pipelineId !== "number"){
+      // The trigger endpoint's documented 2xx body always carries the created
+      // pipeline's id; a body without one means this response cannot be tracked at
+      // all, and nothing below has anything to poll — reported as a failure rather
+      // than silently falling back to the old generic behaviour.
+      setRebuildState("failed to start: trigger response carried no pipeline id — use Run pipeline in GitLab", "err");
+      $("#rebuild").disabled = false; rebuilding = false;
+      return;
+    }
   } catch (err) {
     // Unlike the poll below, THIS is a fact the browser actually observed (the fetch
     // itself was rejected before anything crossed the wire) — it stays a hard failure.
@@ -707,19 +772,69 @@ async function rebuild(){
     return;
   }
 
+  // #21: show the real, single pipeline immediately — replaces the old generic
+  // pipelines-list link (#10), which is gone now that the page knows exactly which
+  // pipeline is running.
+  const link = $("#rebuild-pipeline-link");
+  link.href = safeUrl(pipelineUrl) || "#";
+  link.textContent = `pipeline #${pipelineId}`;
+
   // No overall timeout (#10 Direction): polling keeps going, backing off per
-  // REBUILD.backoff, until the data actually changes or the human clicks "stop
-  // waiting". The pipeline link is the one place the real outcome is visible.
-  showRebuildControls(true);
+  // REBUILD.backoff, until data.json reports THIS pipeline's id or the human clicks
+  // "stop waiting". The pipeline link is the one place the real outcome is visible
+  // while the status poll below cannot see it (no read_token, or every poll of it
+  // has failed so far).
+  showRebuildControls(true, true);
   const t0 = Date.now();
   let cacheHint = null;
+  let pipelineStatus = null;
   while (!stopRequested){
     const stopped = new Promise(res => { stopWake = res; });
     await Promise.race([sleep(pollInterval(Date.now() - t0)), stopped]);
     stopWake = null;
     if (stopRequested) break;
 
-    setRebuildState(rebuildWording(Date.now() - t0, cacheHint));
+    // A poll that actually succeeded updates the known status; one that failed for
+    // its own reasons (see fetchPipelineStatus) leaves it exactly as it was —
+    // never downgraded to "unknown" just because this one tick could not observe it.
+    const observed = await fetchPipelineStatus(cfg, pipelineId);
+    if (observed) pipelineStatus = observed;
+
+    if (pipelineStatus === "failed"){
+      // A genuinely observed failure (#21 widens what #10 could see): this pipeline
+      // will never publish a matching data.json, so the wait ends here instead of
+      // running until the human stops it. The job name is best-effort (see
+      // fetchFailedJobName) and its absence never blocks reporting the failure itself.
+      const jobName = await fetchFailedJobName(cfg, pipelineId);
+      setRebuildState(
+        `pipeline #${pipelineId} failed` + (jobName ? ` — job "${jobName}"` : "")
+        + " — see the pipeline for details", "err");
+      // Terminal, but the message itself points at the pipeline: keep the link up,
+      // only "stop waiting" goes away (there is nothing left to wait for).
+      showRebuildControls(true, false);
+      $("#rebuild").disabled = false; rebuilding = false;
+      return;
+    }
+
+    if (pipelineStatus === "canceled" || pipelineStatus === "skipped"){
+      // #21 rework: canceled/skipped are terminal and observed too — the pipeline
+      // did not fail, but it also did not run to completion, so no data.json update
+      // for THIS run is ever coming; waiting neutrally would silently hide a fact
+      // already sitting in the response just fetched. Reported as its own outcome,
+      // never as a failure: no "err" class (stays the default, neutral wording
+      // color) and no "failed" language.
+      setRebuildState(
+        `pipeline #${pipelineId} was ${pipelineStatus} — it did not run to `
+        + "completion, no data.json update is coming for this run — see the "
+        + "pipeline for details");
+      // Same reasoning as the failed branch above: the wording sends the user to the
+      // pipeline, so the link must still be there to send them to.
+      showRebuildControls(true, false);
+      $("#rebuild").disabled = false; rebuilding = false;
+      return;
+    }
+
+    setRebuildState(rebuildWording(Date.now() - t0, cacheHint, pipelineStatus));
     let fresh = null;
     try {
       // Same origin (per `REPORTS_ROOT`, either the report host or Pages serves both
@@ -734,21 +849,26 @@ async function rebuild(){
       if (maxAge) cacheHint = fmtDur(Number(maxAge[1]));
       if (resp.ok) fresh = await resp.json();
     } catch (err) { /* deploy in flight — retry on the next tick */ }
-    if (fresh && fresh.generated_at && fresh.generated_at !== before){
+    // #21: completion is "data.json now names THIS pipeline", never merely
+    // "generated_at changed" — a foreign republish landing mid-wait must not be
+    // mistaken for this rebuild's own result.
+    if (fresh && fresh.pipeline_id === pipelineId){
       // boot(), not applyData()+render(): when the INITIAL load failed, the metric
       // toggles were never rendered either, so a rebuild is also the recovery path and
       // must bring the whole page up, not just the charts. boot() is idempotent.
       boot(fresh);
       // Same #17 rule as the source-meta line: `id`/`pipeline_url`, never a hardcoded
-      // instance address, and no reference at all when pipeline_id is null.
-      const updParts = [`updated: ${fresh.generated_at}`];
-      if (fresh.pipeline_id != null) {
-        updParts.push(" (pipeline #");
-        updParts.push(linkOrText(safeUrl(fresh.pipeline_url), null, String(fresh.pipeline_id)));
-        updParts.push(")");
-      }
+      // instance address.
+      const updParts = [
+        `updated: ${fresh.generated_at} (pipeline #`,
+        linkOrText(safeUrl(fresh.pipeline_url), null, String(fresh.pipeline_id)),
+        ")"
+      ];
       setRebuildState(updParts, "ok");
-      showRebuildControls(false);
+      // Success: the page has already replaced its data with THIS pipeline's own
+      // result, so there is nothing left in it worth sending anyone to go check by
+      // hand — both controls go away, unlike every other terminal path above.
+      showRebuildControls(false, false);
       $("#rebuild").disabled = false; rebuilding = false;
       return;
     }
@@ -756,7 +876,11 @@ async function rebuild(){
   // Reached only via "stop waiting" — a human decision, never a verdict this loop
   // reaches on its own (#10).
   setRebuildState("stopped waiting — check the pipeline in GitLab for the actual result");
-  showRebuildControls(false);
+  // The human chose to stop, but the pipeline itself may well still be running, and
+  // this very message sends them to go look at it — exactly the failed/canceled
+  // reasoning above, so the link stays for the same reason. "Stop waiting" itself
+  // still goes away: the loop it stopped is the only thing it ever controlled.
+  showRebuildControls(true, false);
   $("#rebuild").disabled = false; rebuilding = false;
 }
 

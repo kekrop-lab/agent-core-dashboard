@@ -52,10 +52,14 @@ records. `data.json` is generated on demand and is **not** committed to this rep
 
 ## Deploying in GitLab CI
 
-Two CI/CD variables control the pipeline, both set on **your own project** (the one running this
-pipeline) under Settings → CI/CD → Variables — never on the group:
+The pipeline's configuration lives in project CI/CD variables (under Settings → CI/CD →
+Variables — never on the group). One is required for the mine itself; one more is
+optional; three additional variables enable the optional "Refresh data" button on the
+page.
 
-* **`DASHBOARD_API_TOKEN`** (required) — a **group access token** on the group you're mining,
+**Mining:**
+
+* **`DASHBOARD_API_TOKEN`** — a **group access token** on the group you're mining,
   role Reporter, scope `read_api` (read-only — the miner never writes). Create it yourself under
   the group's Settings → Access tokens, then add it to your project as a **masked** CI/CD
   variable named `DASHBOARD_API_TOKEN`; `build.py` sends it as the `PRIVATE-TOKEN` header. Every
@@ -70,6 +74,32 @@ pipeline) under Settings → CI/CD → Variables — never on the group:
   correct out of the box for any instance reachable at its own `external_url` — including
   gitlab.com and most self-managed instances. Set `DASHBOARD_API_URL` as a project CI/CD variable
   (plain text, e.g. `https://gitlab.example.com/api/v4`) only if you hit that specific case.
+
+**"Refresh data" button (optional):**
+
+The page displays an optional "Refresh data" button when `DASHBOARD_PUBLIC_API_URL`,
+`DASHBOARD_TRIGGER_TOKEN`, and `CI_PROJECT_ID` (automatic) are all present and
+non-empty; no button when any is missing — that is the normal, supported state for
+a cloner who wants none of this. Additionally:
+
+* **`DASHBOARD_PUBLIC_API_URL`** — the browser-reachable GitLab API base (e.g.
+  `https://gitlab.example.com/api/v4`), deliberately NOT the in-network
+  `DASHBOARD_API_URL` the miner uses. The button fires a pipeline trigger from the
+  browser, which must reach the real, public API.
+* **`DASHBOARD_TRIGGER_TOKEN`** — a pipeline trigger token, scoped to the dashboard
+  project itself. Set it as a **masked** variable.
+* **`DASHBOARD_READ_TOKEN`** — a project access token on the dashboard project, role
+  Reporter, scope `read_api`, **optional**. The page uses it to poll the triggered
+  pipeline's outcome (success/failure/running). Without it, the page can fire a
+  rebuild but cannot observe its status; it keeps showing a neutral, time-based
+  waiting message rather than reporting a status it never observed. This is a
+  supported (if less informative) state.
+
+**Security note:** Both `DASHBOARD_TRIGGER_TOKEN` and `DASHBOARD_READ_TOKEN` are
+written into the published `data.json` and are therefore readable by anyone who can
+access the dashboard. This is inherent to a static page with no server — a reader
+must be able to weigh the consequence: the trigger token can fire pipelines on the
+dashboard project only, nothing more.
 
 | Job | What |
 |---|---|

@@ -103,7 +103,9 @@ def _rebuild_block() -> dict | None:
     fetch actually runs against. Emitted only when api_url, project_id (from
     CI_PROJECT_ID) and trigger_token are ALL present and non-empty: a half-populated
     block would let index.html fire a POST that cannot possibly work. `read_token`
-    alone missing never suppresses the block — it is unused by today's page.
+    alone missing never suppresses the block — the page uses it only for a
+    best-effort status poll that degrades gracefully (falls back to time-based
+    wording) when it's absent.
     """
     api_url = os.environ.get("DASHBOARD_PUBLIC_API_URL")
     project_id_raw = os.environ.get("CI_PROJECT_ID")
