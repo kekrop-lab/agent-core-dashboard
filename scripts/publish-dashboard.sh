@@ -39,6 +39,27 @@ TAG="${CI_COMMIT_TAG:?CI_COMMIT_TAG is required — this script only runs on a t
 COMMIT_SHA="${CI_COMMIT_SHA:?CI_COMMIT_SHA is required}"
 TOKEN="${PUBLIC_PUBLISH_TOKEN:?PUBLIC_PUBLISH_TOKEN CI/CD variable is not set}"
 
+# Nothing this script creates is meant to outlive the run: the runner's build directory
+# is reused across releases, so any ref or scratch dir left behind becomes stale state
+# the *next* run trips over (dashboard #43 — this is exactly how the unforced
+# refs/publish/public-master fetch below used to fail permanently after a mirror-history
+# restart). TMP_REF and WORK_DIR are both declared empty here and populated only where
+# needed; the single EXIT trap cleans up whichever of them actually got used, on every
+# exit path (success, `set -e` failure, or an explicit `exit 1`).
+TMP_REF=""
+WORK_DIR=""
+cleanup() {
+  local ec=$?
+  if [ -n "$TMP_REF" ]; then
+    git update-ref -d "$TMP_REF" >/dev/null 2>&1 || true
+  fi
+  if [ -n "$WORK_DIR" ]; then
+    rm -rf "$WORK_DIR"
+  fi
+  return "$ec"
+}
+trap cleanup EXIT
+
 PUBLIC_HOST="gitlab.com"
 PUBLIC_PATH="kekrop-lab/agent-core/dashboard"
 PUBLIC_PATH_ENC="kekrop-lab%2Fagent-core%2Fdashboard"
@@ -116,8 +137,18 @@ case "$TAG_LS_EXIT" in
     git ls-remote --exit-code --heads "$AUTH_URL" master >/dev/null 2>&1 || MASTER_LS_EXIT=$?
     case "$MASTER_LS_EXIT" in
       0)
-        git fetch --no-tags "$AUTH_URL" master:refs/publish/public-master
-        PARENT="$(git rev-parse refs/publish/public-master)"
+        # Fetch into a ref name scoped to this job (never a fixed name like the old
+        # refs/publish/public-master) and force the update with a leading `+`: the
+        # runner's build directory is reused between releases, so a fixed local ref
+        # would survive from the previous run pointing at the mirror's pre-restart
+        # history, and an unforced fetch then refuses the update the moment the
+        # mirror's master stops being a descendant of that stale cached ref. The public
+        # mirror's master is authoritative and this local ref is only ever a same-run
+        # cache of it, so forcing is correct here, not merely convenient. TMP_REF is
+        # deleted by the `cleanup` EXIT trap above — nothing survives this run.
+        TMP_REF="refs/publish/tmp-${CI_JOB_ID:-$$}"
+        git fetch --no-tags "$AUTH_URL" "+master:${TMP_REF}"
+        PARENT="$(git rev-parse "$TMP_REF")"
         ;;
       2)
         : # no public master yet — PARENT stays empty, the synthetic commit becomes the root.
@@ -179,8 +210,10 @@ fi
 # --- GitLab Release: created from the annotated tag's message ------------------------
 # No install.sh / asset step here — unlike agent-core, there is nothing to install; the
 # Release description is just the tag notes.
+# WORK_DIR is cleaned up by the single `cleanup` EXIT trap set up top — a second `trap
+# ... EXIT` here would silently replace that one (bash keeps only the last EXIT trap
+# registered), losing the TMP_REF cleanup above.
 WORK_DIR="$(mktemp -d)"
-trap 'rm -rf "$WORK_DIR"' EXIT
 
 RELEASE_JSON="${WORK_DIR}/release.json"
 RELEASE_CODE="$(curl -s -o "$RELEASE_JSON" -w '%{http_code}' \

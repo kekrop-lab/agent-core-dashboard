@@ -113,6 +113,23 @@ def main(argv: list[str]) -> int:
             fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
                  f"has no repo annotation ({', '.join(missing)} missing)")
 
+    # `issue_type` (#45) is the miner's own envelope field — the GitLab work-item
+    # type ("task" | "issue" | ...) of the item the report was posted on, never taken
+    # from inside the foreign kekrop-task-report/1 block. It must be present as a KEY
+    # on every record (build.py always sets it, even to None it would never actually
+    # get from the live API) so the page's "Tasks only" trend panel can distinguish a
+    # genuine Task from an Issue closed directly, rather than an absent field reading
+    # as "Task" by default. A MISSING key means build.py regressed and stopped
+    # writing the field at all.
+    for i, r in enumerate(reports):
+        if "issue_type" not in (r or {}):
+            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+                 f"has no 'issue_type' key")
+        issue_type = (r or {}).get("issue_type")
+        if issue_type is not None and not isinstance(issue_type, str):
+            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+                 f"issue_type must be a string or null, got {type(issue_type).__name__}")
+
     per_repo = ", ".join(f"{p.get('slug')}={p.get('reports')}" for p in projects)
     print(f"OK: {len(reports)} report(s) from {len(projects)} project(s) [{per_repo}]")
     return 0

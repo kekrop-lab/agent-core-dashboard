@@ -4,7 +4,9 @@
 Discovers every project of a GitLab group (default `kekrop-lab`, subgroups
 included), walks each project's issues/tasks and their notes, extracts the fenced
 ```json blocks whose "schema" is "kekrop-task-report/1" (skipping "draft": true),
-annotates each extracted record with the repo it came from, and emits data.json.
+annotates each extracted record with the repo it came from and the GitLab
+`issue_type` ("task" | "issue" | ...) of the item the report was posted on (#45,
+never inside the foreign block itself), and emits data.json.
 The static page (index.html) renders the dashboard client-side from that data.json
 — the schema is designed to be mined, never the prose (kekrop-framework
 repo_rules.md §6, #141/#143).
@@ -239,16 +241,24 @@ def mine_project(project: dict) -> list:
     issues = _paginate(f"/projects/{pid}/issues", {"scope": "all", "state": "all"})
     print(f"{project['slug']}: scanning {len(issues)} issues/tasks", file=sys.stderr)
 
-    def _mine(iid: int) -> list:
-        notes = _paginate(f"/projects/{pid}/issues/{iid}/notes", {})
-        return _reports_from_notes(notes)
+    def _mine(issue: dict) -> list:
+        notes = _paginate(f"/projects/{pid}/issues/{issue['iid']}/notes", {})
+        found = _reports_from_notes(notes)
+        # `issue_type` (#45) is the GitLab work-item type of the item the report's
+        # comment was posted ON — read from the /issues listing itself, never from
+        # inside the foreign kekrop-task-report/1 block (raw-first holds: that schema
+        # is never extended). It lets the page tell a Task from an Issue that was
+        # closed directly, without guessing from an absent value.
+        for r in found:
+            r["issue_type"] = issue.get("issue_type")
+        return found
 
     # The notes fetch is one round-trip per item; do them concurrently so a
     # full mine of ~hundreds of items stays under a minute (each call is
     # independent and read-only).
     reports: list = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for found in pool.map(_mine, [i["iid"] for i in issues]):
+        for found in pool.map(_mine, issues):
             reports.extend(found)
 
     # The `repo` annotation is the MINER'S envelope around an untouched

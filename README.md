@@ -12,9 +12,14 @@ self-contained page, no server, no database, no external resource.
 
 ## What the page shows
 
-Per-repository task cards, filters, and summary metrics (tasks / tokens / execution time), plus a
-group-wide "By repository" breakdown. Every grouping key and every link is repo-qualified — built
-from that record's own `repo.web_url` — because the same task/issue number recurs across projects.
+A Tasks section with a sortable table grouped by Issue, charted breakdowns across four dimensions
+(repository, model, role, and stage) with metrics (count, tokens, time) whose labels vary by dimension,
+and a "Trend by closing day" chart that surfaces work patterns. The legend acts as the page's filter —
+click a value to hide it everywhere (tiles, charts, and Tasks alike); selections persist per dimension
+and combine across dimensions. Hovering a series isolates it across the breakdown block. Task rows show
+sortable "Waited" and "Execution" columns tracking queue time and execution time separately. Every
+grouping key and every link is repo-qualified — built from that record's own `repo.web_url` — because
+the same task/issue number recurs across projects.
 
 ## Quick start — point it at your group
 
@@ -46,8 +51,9 @@ Python 3.10+, standard library only — nothing to install. Serve `public/` over
 ## Input contract
 
 The miner extracts every non-draft fenced `kekrop-task-report/1` JSON block from each project's
-issue/task notes; it never reads the surrounding prose, and never extends that schema. A group
-whose repos don't leave those comments is honestly empty — no reports, no error, just zero
+issue/task notes; it never reads the surrounding prose, and never extends that schema. A mined
+record carries the foreign schema data plus the miner's own envelope (`repo`, `source`, `issue_type`).
+A group whose repos don't leave those comments is honestly empty — no reports, no error, just zero
 records. `data.json` is generated on demand and is **not** committed to this repo.
 
 ## Deploying in GitLab CI
@@ -117,8 +123,8 @@ self-managed GitLab instance; on gitlab.com it is not configurable.
 ## Invariants
 
 * **Self-contained page** — `index.html` references no external resource, ever.
-* **Raw-first mining** — the `kekrop-task-report/1` schema is mined untouched; the miner only adds
-  its own `repo` envelope.
+* **Raw-first mining** — the `kekrop-task-report/1` schema is mined untouched; the miner's envelope
+  never extends that foreign schema, only wraps it with its own annotations.
 * **Repo-qualified everything** — every grouping key and link is built from the record's own repo,
   never a hardcoded project base URL.
 * **Never publish silently-empty data** — a failed mine (bad token, bad group) hard-fails the job

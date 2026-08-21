@@ -36,6 +36,11 @@
     --st-backlog:#8f9bad; --st-planning:#a488f5; --st-tests:#f0a93a;
     --st-impl:#5b8cff; --st-review:#1fb9a6; --st-verify:#35c07a;
     --st-awaiting:#ff5b4d;
+    /* wait-only bucket colours: "ready" and "closed" had no colour of their own
+       before (both fell back to --gray, indistinguishable from each other) —
+       kept for the stage dimension and per-task Waited/Execution figures even
+       after the standalone wait panel that first motivated them (#55) is gone. */
+    --st-ready:#e07cc4; --st-closed:#6b7385;
     /* role palette */
     --ro-coder:#5b8cff; --ro-devops:#1fb9a6; --ro-qa:#f0a93a;
     --ro-reviewer:#a488f5; --ro-runner:#ff5b4d; --ro-architect:#d6dce8;
@@ -60,10 +65,15 @@
   header.top h1{font-size:20px; margin:0; letter-spacing:-.2px}
   header.top .meta{color:var(--muted); font-size:12.5px}
 
+  /* #51: reduced to a thin strip now that #53 emptied it down to the date
+     range and two buttons — a full bordered/rounded/shadowed "card" box read
+     as a block competing with the chart pair below for the same visual
+     weight it no longer earns. A single bottom rule (no side/top border, no
+     radius) keeps it a persistent, sticky divider instead. */
   .filters{
-    position:sticky; top:0; z-index:5; background:rgba(15,19,26,.9);
-    backdrop-filter:blur(6px); border:1px solid var(--line); border-radius:var(--radius);
-    padding:12px 14px; margin-bottom:18px; display:flex; gap:14px 18px; flex-wrap:wrap; align-items:flex-end;
+    position:sticky; top:0; z-index:5; background:rgba(15,19,26,.92);
+    backdrop-filter:blur(6px); border:0; border-bottom:1px solid var(--line);
+    padding:8px 2px 10px; margin:0 0 18px; display:flex; gap:10px 16px; flex-wrap:wrap; align-items:flex-end;
   }
   .filters .fld{display:flex; flex-direction:column; gap:4px}
   .filters label{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600}
@@ -78,7 +88,12 @@
     font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--line);
     border-radius:8px; background:var(--panel); color:var(--ink); cursor:pointer;
   }
-  button.reset:hover{background:var(--accent-soft); border-color:var(--accent)}
+  button.reset:hover:not(:disabled){background:var(--accent-soft); border-color:var(--accent)}
+  /* #60: the legend's "Show all"/"Clear all filters" are always rendered and only
+     ever enable/disable (never appended/removed) — same disabled treatment as
+     button.primary above, reused rather than invented, since button.reset had no
+     disabled state of its own before either action needed one. */
+  button.reset:disabled{opacity:.55; cursor:default}
   button.primary{
     font:inherit; font-size:13px; padding:6px 12px; border:1px solid var(--accent);
     border-radius:8px; background:var(--accent-soft); color:var(--ink); cursor:pointer;
@@ -117,8 +132,9 @@
   .chip.repo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px}
   .dot{display:inline-block; width:9px; height:9px; border-radius:50%; vertical-align:middle}
 
-  /* task list */
-  .tasks{display:flex; flex-direction:column; gap:12px}
+  /* task detail card — rendered by taskCard() into a row's expansion (#42); the
+     class names below predate the table (#42 kept them rather than forking a
+     second card renderer — "reuse, do not duplicate") */
   .task{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow)}
   .task .hd{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px}
   .task .hd .id{font-weight:700; font-size:15px}
@@ -136,7 +152,66 @@
   .legend{display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); margin-top:6px}
   .legend .it{display:inline-flex; align-items:center; gap:5px}
 
-  .section-title{font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:700; margin:24px 0 12px}
+  /* Tasks table (#42) — dense, sortable, grouped-by-Issue rows with an
+     expandable detail per row. Reuses the #41 containPanel() containment
+     mechanic (like Issue rollups/Trend above) rather than inventing a second
+     one; a row's expansion renders taskCard() (.task and its descendants,
+     above) unchanged bar the #42 stage-bar fix, so nothing shown today is
+     dropped. Column widths are a shared grid template between the header row
+     and every data row so cells line up; the narrow-width breakpoint below
+     drops that grid for a label:value block layout instead of a horizontally
+     scrolling wall (#42's own "must reflow usefully" constraint). */
+  .tt-head, .tt-row{
+    display:grid; align-items:center; gap:8px; padding:6px 4px;
+    grid-template-columns: 28px minmax(64px,84px) 132px 1fr 76px 76px 64px 88px 78px;
+  }
+  .tt-head{
+    position:sticky; top:0; z-index:2; background:var(--panel);
+    border-bottom:1px solid var(--line); font-size:11px; text-transform:uppercase;
+    letter-spacing:.03em; color:var(--muted); font-weight:600;
+  }
+  .tt-row{border-bottom:1px solid var(--line); font-size:12.5px}
+  .tt-row:hover{background:var(--track)}
+  .tt-cell{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .tt-h{
+    background:none; border:0; font:inherit; color:inherit; text-align:left;
+    padding:0; cursor:pointer; display:inline-flex; align-items:center; gap:4px;
+  }
+  .tt-h:hover{color:var(--ink)}
+  .tt-h .arr{font-size:9px; opacity:.5}
+  .tt-h.sorted .arr{opacity:1; color:var(--accent)}
+  .tt-caret{background:none; border:0; color:var(--muted); cursor:pointer; font-size:11px; padding:0; width:20px}
+  .tt-caret:hover{color:var(--ink)}
+  .routedots{display:inline-flex; gap:3px; overflow:hidden}
+  .taskgroup{margin-bottom:4px}
+  .taskgroup > summary{
+    cursor:pointer; list-style:none; display:flex; align-items:center; gap:10px;
+    flex-wrap:wrap; padding:8px 6px; background:var(--track); border-radius:8px; font-size:12.5px;
+  }
+  .taskgroup > summary::-webkit-details-marker{display:none}
+  .taskgroup > summary .caret{color:var(--muted); font-size:10px; transition:transform .15s}
+  .taskgroup[open] > summary .caret{transform:rotate(90deg)}
+  .taskgroup > summary .grouplabel{font-weight:700; color:var(--ink)}
+  .taskgroup > summary .grouproll{color:var(--muted); margin-left:auto}
+  .tt-detail{padding:8px 4px 16px 34px}
+  .tt-detail .task{box-shadow:none; border-color:var(--line)}
+  @media (max-width:720px){
+    .tt-head{display:none}
+    .tt-row{grid-template-columns: 28px 1fr}
+    .tt-row .tt-cell:not(.tt-caret-cell){
+      grid-column:2; display:flex; justify-content:space-between; gap:8px; padding:2px 0;
+      overflow:visible; white-space:normal;
+    }
+    .tt-row .tt-cell:not(.tt-caret-cell)::before{
+      content:attr(data-label); color:var(--muted); font-size:11px;
+      text-transform:uppercase; letter-spacing:.03em; flex:none; margin-right:8px;
+    }
+    .tt-detail{padding-left:6px}
+  }
+
+  /* generic muted caption line, usable outside .tile (.sub is scoped to .tile .sub) */
+  .hint{font-size:12px; color:var(--muted)}
+
   .empty{color:var(--muted); text-align:center; padding:40px; font-size:14px}
   svg{display:block; width:100%; height:auto}
   .tt{position:fixed; pointer-events:none; background:#05070b; color:var(--ink); border:1px solid var(--line); font-size:11.5px; padding:4px 8px; border-radius:6px; opacity:0; transition:opacity .1s; z-index:20; white-space:nowrap; box-shadow:var(--shadow)}
@@ -147,6 +222,145 @@
   .toggle{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
   .toggle button{font:inherit; font-size:11.5px; padding:4px 11px; background:transparent; color:var(--muted); border:0; cursor:pointer}
   .toggle button.on{background:var(--accent); color:#fff}
+
+  /* shared Dimension x Metric control bar for the breakdown engine (#36), driving
+     the breakdown block. (The old per-panel "By role"/"By stage" toggles that once
+     shared this .toggle button style were retired in #52 once this control bar
+     covered the same ground — this comment is no longer contrasting against them.) */
+  .bd-controls{display:flex; gap:14px 24px; flex-wrap:wrap; align-items:flex-end; margin-bottom:4px}
+  .bd-controls .fld{display:flex; flex-direction:column; gap:4px}
+  .bd-controls label{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600}
+
+  /* legend strip — the page's own filter now (#53, replaces #39's block-local
+     display filter). Each item toggles one dimension value OFF everywhere on
+     the page (BD_HIDDEN, one Set per dimension — index.html JS); the strip
+     itself only ever shows the CURRENTLY selected dimension's own values. */
+  .bd-note{font-size:11.5px; color:var(--muted); margin:2px 0 10px}
+
+  /* Legend header row (#60, replaces the old "chips + Show all in one wrapping
+     flex row" shape): the chip area (`.bd-legend`, left, its own bounded
+     scroll — see below) and the action slot (`.bd-legend-actions`, right) are
+     now separate flex children of `.bd-legend-hd`, not one flex-wrap list.
+     That is the actual fix for the reported sideways jump on Repository x
+     Execution time: the old shape appended "Show all" AFTER the chips inside
+     the SAME wrapping row, so once the chips alone filled a row the button
+     wrapped onto a widening one. Kept apart like this, the actions never
+     enter the chip row's own flow, so they cannot make it any wider. */
+  .bd-legend-hd{display:flex; align-items:flex-start; gap:12px; margin-bottom:4px}
+  .bd-legend-actions{display:flex; gap:8px; flex:none; padding-top:2px}
+  /* Fixed height + own scroll (#60 point 4): sized so Repository/Model/Role
+     (few values, one row) never scroll and Stage (most values) does, and so
+     the block's own height stays the same regardless of which dimension is
+     selected — a first-guess ergonomic value, same spirit as
+     TREND_PANEL_MAX_H/ISSUE_ROLLUP_PANEL_MAX_H (index.html JS), judged on the
+     live page rather than a fixed contract. `height` (not `max-height`) is
+     load-bearing: `max-height` alone lets a short, one-row bucket collapse to
+     its content's own height, so the block's height would still differ
+     between dimensions — exactly the geometry #60 exists to remove, one
+     level up from the toggle-badge fix below. `align-content:flex-start`
+     keeps a short (one-row) bucket packed at the top instead of the flex
+     default of stretching that one row to fill the whole reserved height. */
+  .bd-legend{
+    display:flex; gap:8px 12px; flex-wrap:wrap; align-content:flex-start; align-items:center;
+    flex:1; min-width:0; height:76px; overflow-y:auto; overflow-x:hidden;
+  }
+  .bd-legend .item{
+    font:inherit; font-size:12px; display:inline-flex; align-items:center; gap:6px;
+    padding:3px 9px; border:1px solid transparent; border-radius:20px; background:none;
+    color:var(--ink); cursor:pointer;
+  }
+  .bd-legend .item:hover{background:var(--track); border-color:var(--line)}
+  .bd-legend .item .dot{width:9px; height:9px; border-radius:50%}
+  /* dimmed + struck-through, never colour alone (unreadable colour-blind / screenshot) */
+  .bd-legend .item.off{color:var(--muted); text-decoration:line-through; opacity:.6}
+  .bd-legend .item.off .dot{opacity:.45}
+
+  /* Dimension button hidden-value badge (#60, replaces the removed "Active
+     filters" strip below): a small always-rendered slot on each Dimension
+     toggle button (renderToggle()'s optional badgeOf param, wired only for
+     #bd-dimension), so a constraint set on a dimension the legend has since
+     moved away from stays visible without any chrome whose own presence
+     depends on whether a filter is active. Fixed width + `visibility` (never
+     `display`) so the button's own size never changes between 0 and N hidden
+     — changing `display` would reflow the button exactly like the strip this
+     replaces used to reflow the page. `width` (not `min-width`) is
+     load-bearing: `min-width` only floors the size, so a double-digit count
+     (10+ hidden values — reachable for Model/Role/Stage as the data set
+     grows) would still widen the badge, and with it the Dimension button
+     itself, past the single-digit width — the same one-level-down geometry
+     jump #60 exists to remove. The fixed width is sized for two digits so
+     both ranges share one width with no growth across the 9→10 boundary;
+     `overflow:hidden`/`text-overflow:ellipsis` is a defensive fallback only,
+     never expected to actually trigger at realistic counts. */
+  .toggle button .toggle-badge{
+    display:inline-block; width:20px; height:14px; line-height:14px; margin-left:6px;
+    padding:0; border-radius:7px; background:var(--accent); color:#fff;
+    font-size:10px; font-weight:600; text-align:center; visibility:hidden;
+    overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  }
+  .toggle button .toggle-badge:not(:empty){visibility:visible}
+  .toggle button.on .toggle-badge:not(:empty){background:#fff; color:var(--accent)}
+
+  /* Hover isolation (#54) — transient, applied/cleared by bdSetHover() to any
+     `[data-bd-key]` node across the block (trend segments, donut wedges, total
+     list rows, legend chips). Opacity + a light outline on the highlighted
+     wedge/bar, never colour alone — same colour-blind/screenshot reasoning as
+     the legend's own .off styling above. Transition is short enough to read as
+     immediate, not so short it flickers during a fast mouse pass across
+     adjacent segments. */
+  .bd-dim{opacity:.25; transition:opacity .1s}
+  .bd-hi{opacity:1; transition:opacity .1s}
+  path.bd-hi{stroke:var(--ink); stroke-width:1.5}
+  .bd-legend .item.bd-hi{background:var(--track); border-color:var(--accent)}
+  .barrow.bd-hi{background:var(--accent-soft); border-radius:6px}
+
+  /* trend zoom/pan affordance (#37) — the window state line above the chart */
+  .trend-window{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:8px}
+
+  /* Total panel (#51) — the trend chart's paired counterpart: same
+     breakdownSeries() call, no per-day slicing, shown as a donut (proportion at
+     a glance, plus a free centre figure a plain pie has no room for) beside a
+     ranked list that reuses the page's own .barrow row (barRows()) rather than
+     a second bar-chart implementation. The donut's wedges are individually
+     addressable <path> elements (one per bucket, see donutArcPath() below),
+     not a single flattened shape, so #54's hover isolation (bdSetHover(),
+     see its own comment near BD_HIDDEN above) targets one segment without
+     restructuring this markup. */
+  .total-wrap{display:flex; gap:18px; flex-wrap:wrap; align-items:center}
+  .total-donut{position:relative; flex:none}
+  .total-donut svg{display:block}
+  .total-donut path{cursor:default}
+  .total-center{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; pointer-events:none;
+  }
+  .total-center .v{font-size:18px; font-weight:700; letter-spacing:-.3px}
+  .total-center .k{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; margin-top:2px}
+  .total-list{flex:1; min-width:180px}
+
+  /* Unified panel containment mechanic (#41) — a fixed max-height on the panel
+     body with an inner scroll (vertical for a body that grows in item count,
+     e.g. Issue rollups; horizontal for one that is wide by construction, e.g.
+     the Trend chart — whose own #37 zoom/pan window is already the everyday
+     answer to a wide day range, so this is the belt-and-suspenders frame
+     guarantee, not the common case), an Expand/Collapse control in the panel
+     header, and a caption shown ONLY when the body actually overflows its
+     collapsed height (containPanel() below toggles `.clipped` off the
+     measured content, never off the mere presence of the control) — a panel
+     that happens to fit exactly gets neither the caption nor a visible
+     button. One helper backs both call sites (#41's own "Done when").
+     State is per-panel, in-memory only, not persisted (agreed with the user). */
+  .panel-body{position:relative}
+  .panel-body.axis-y{overflow-y:auto; overflow-x:hidden}
+  .panel-body.axis-x{overflow-x:auto; overflow-y:hidden}
+  .panel-body.expanded{overflow:visible}
+  .panel-clip-hint{display:none; font-size:11px; color:var(--muted); text-align:center; margin-top:8px}
+  .panel-body.clipped + .panel-clip-hint{display:block}
+  .panel-toggle{
+    font:inherit; font-size:11.5px; padding:3px 11px; border:1px solid var(--line);
+    border-radius:8px; background:var(--panel); color:var(--muted); cursor:pointer; flex:none;
+  }
+  .panel-toggle:hover{background:var(--accent-soft); border-color:var(--accent); color:var(--ink)}
 
   /* per-round review/QA drill-down (#145 point 2) */
   .probline{display:flex; gap:16px; flex-wrap:wrap; align-items:center; font-size:12.5px; color:var(--muted); margin-top:10px}
@@ -169,11 +383,12 @@
     <div class="meta" id="srcmeta"></div>
   </header>
 
+  <!-- repository/role/model/issue moved out of here (#53): repo/role/model are
+       now legend dimensions (below, "Breakdown"), and issue is removed outright
+       — see index.html's #53 comments at the legend code for the full
+       reasoning. The date range is the only value-filter left in this bar;
+       layout of what remains here is #51's call, not this Task's. -->
   <div class="filters" id="filters">
-    <div class="fld"><label for="f-repo">Repository</label><select id="f-repo"></select></div>
-    <div class="fld"><label for="f-issue">Issue</label><select id="f-issue"></select></div>
-    <div class="fld"><label for="f-role">Role</label><select id="f-role"></select></div>
-    <div class="fld"><label for="f-model">Model</label><select id="f-model"></select></div>
     <div class="fld"><label for="f-from">Closed from</label><input type="date" id="f-from"></div>
     <div class="fld"><label for="f-to">Closed to</label><input type="date" id="f-to"></div>
     <div class="grow">
@@ -186,36 +401,101 @@
     </div>
   </div>
 
-  <div class="tiles" id="tiles"></div>
-
-  <div class="grid2">
-    <div class="card">
-      <div class="card-hd"><h2>By role</h2><div class="toggle" id="tg-role"></div></div>
-      <div id="ch-role"></div>
+  <!-- Shared Dimension x Metric control bar for the breakdown engine (#36). Obeys the
+       top filter bar (render()'s own `rows`) exactly like every other chart on this
+       page — no second filtering path. #37 (trend), #38 (by-repository small
+       multiples) and #51 (the total panel) are the panels that read
+       bdDimension/bdMetric and call breakdownSeries(); this Task ships the bar and
+       the engine, not the panels. Placed directly above the chart pair it drives
+       (#51): the reader picks Dimension/Metric here, then sees both charts answer
+       it right below — a control belongs next to what it controls, not on the
+       far side of the page from it. -->
+  <div class="card full">
+    <div class="card-hd"><h2>Breakdown</h2></div>
+    <div class="bd-controls">
+      <div class="fld"><label>Dimension</label><div class="toggle" id="bd-dimension"></div></div>
+      <div class="fld"><label>Metric</label><div class="toggle" id="bd-metric"></div></div>
     </div>
-    <div class="card">
-      <div class="card-hd"><h2>By stage</h2><div class="toggle" id="tg-stage"></div></div>
-      <div id="ch-stage"></div>
+    <!-- The legend IS the page's filter (#53, replaces #39's block-local display
+         filter): click a value to hide it everywhere — the tiles, the task
+         counter, every chart panel and the Tasks table all read the same
+         filtered rows. Selections persist per dimension and combine across
+         dimensions as a conjunction (switching Dimension never resets this).
+         Task #60 removed the "Active filters" strip that used to surface this
+         from the sticky bar below the legend, once its own presence/absence
+         was itself found to move the page: a constraint set on a dimension
+         the legend has since moved away from is now shown as a hidden-value
+         badge right on that Dimension's own toggle button (renderToggle()'s
+         badgeOf, see renderBdControls()) instead — always rendered, so one
+         click on that button is still all it takes to reach and clear it. -->
+    <div class="bd-note">Click a value to hide it from the WHOLE page — tiles, charts and Tasks alike. Selections persist when you switch dimension and combine across dimensions; a Dimension button's own badge (above) shows how many of its values are hidden right now, and "Clear all filters" (right) always reaches every one of them. The Stage dimension leaves out "backlog": it carries no information here (a constant task count, or the queue time already shown as "waited" on each task row) — see the task card and its "waited" figure for that time.</div>
+    <!-- Legend header row (#60): the value chips (`#bd-legend`, its own bounded
+         scroll, see the CSS comment at `.bd-legend-hd`) and the two actions
+         are separate flex children here, not one wrapping list — see the CSS
+         comment for why that is the actual fix for the reported sideways
+         jump. Both actions are always rendered; renderBdLegend() only ever
+         toggles their `disabled` state (renderBdLegendActions()). -->
+    <div class="bd-legend-hd">
+      <div class="bd-legend" id="bd-legend"></div>
+      <div class="bd-legend-actions">
+        <button class="reset" id="bd-show-all" type="button">Show all</button>
+        <button class="reset" id="bd-clear-all" type="button">Clear all filters</button>
+      </div>
     </div>
   </div>
 
+  <!-- The chart pair (#51): "Trend by closing day" (per-day, #37) beside the
+       total panel (whole-of-selection, #51) — the page's visual centre, directly
+       under the control bar that drives both. `Pipelines` used to sit here
+       (paired with Trend); it moves further down (below the summary tiles), since
+       it answers a different question (pipeline health) and does not read
+       bdDimension/bdMetric at all. -->
   <div class="grid2">
-    <div class="card"><h2>Pipelines — success / failure</h2><div id="ch-pipes"></div></div>
-    <div class="card"><h2>Trend by closing day</h2><div id="ch-trend"></div></div>
+    <div class="card">
+      <div class="card-hd"><h2>Trend by closing day</h2><button class="panel-toggle" id="ch-trend-toggle" hidden>Expand</button></div>
+      <div id="ch-trend" class="panel-body axis-x"></div>
+      <div class="panel-clip-hint">more content — Expand to see all</div>
+    </div>
+    <div class="card">
+      <!-- Title follows bdDimension, same mechanic as #repo-rollup-title below
+           ("Total by repository" / "Total by model" / ...) -->
+      <div class="card-hd"><h2 id="ch-total-title">Total split</h2><button class="panel-toggle" id="ch-total-toggle" hidden>Expand</button></div>
+      <div id="ch-total" class="panel-body axis-y"></div>
+      <div class="panel-clip-hint">more content — Expand to see all</div>
+    </div>
+  </div>
+
+  <!-- Summary tiles (#51 point 7): moved below the chart pair — charts are now
+       what a reader sees first, the tiles are the summary they arrive at. -->
+  <div class="tiles" id="tiles"></div>
+
+  <!-- Pipelines (#51 point 5): moved out of the chart-pair grid2 above — it does
+       not read bdDimension/bdMetric, so it never belonged beside Trend/Total in
+       the first place; a full-width card here keeps it reachable without
+       crowding the pair that now is. -->
+  <div class="card full">
+    <h2>Pipelines — success / failure</h2>
+    <div id="ch-pipes"></div>
   </div>
 
   <div class="card full">
-    <h2>By repository</h2>
+    <!-- Title follows bdDimension (#38, #49): "By repository" / "By model" / "By role" / "By stage". -->
+    <h2 id="repo-rollup-title">By repository</h2>
     <div id="repo-rollup"></div>
   </div>
 
   <div class="card full">
-    <h2>Issue rollups</h2>
-    <div id="issue-rollup"></div>
+    <div class="card-hd"><h2>Issue rollups</h2><button class="panel-toggle" id="issue-rollup-toggle" hidden>Expand</button></div>
+    <div id="issue-rollup" class="panel-body axis-y"></div>
+    <div class="panel-clip-hint">more content — Expand to see all</div>
   </div>
 
-  <div class="section-title">Tasks</div>
-  <div class="tasks" id="tasklist"></div>
+  <div class="card full">
+    <div class="card-hd"><h2>Tasks</h2><button class="panel-toggle" id="tasklist-toggle" hidden>Expand</button></div>
+    <div class="hint" style="margin:-6px 0 10px">Grouped by Issue; click a column header to sort rows within each group — the active column stays marked. Click a group header to collapse it; click a row's caret to reveal its full detail.</div>
+    <div id="tasklist" class="panel-body axis-y"></div>
+    <div class="panel-clip-hint">more content — Expand to see all</div>
+  </div>
 </div>
 <div class="tt" id="tooltip"></div>
 
@@ -226,7 +506,7 @@
 const STAGE_COLORS = {
   backlog:"var(--st-backlog)", planning:"var(--st-planning)", tests:"var(--st-tests)",
   impl:"var(--st-impl)", review:"var(--st-review)", verify:"var(--st-verify)",
-  "awaiting-answer":"var(--st-awaiting)"
+  "awaiting-answer":"var(--st-awaiting)", ready:"var(--st-ready)", closed:"var(--st-closed)"
 };
 const ROLE_COLORS = {
   coder:"var(--ro-coder)", devops:"var(--ro-devops)", qa:"var(--ro-qa)",
@@ -249,10 +529,51 @@ const REPO_PALETTE = ["var(--rp-1)","var(--rp-2)","var(--rp-3)","var(--rp-4)",
 let REPO_COLOR = new Map();
 const repoColor = slug => REPO_COLOR.get(slug) || "var(--gray)";
 
+// Model hues (#36): the same treatment as REPO_COLOR — a stable assignment in
+// sorted key order from the page's own palette variables, so a model keeps one hue
+// across the breakdown block regardless of filter/re-render. Reuses REPO_PALETTE
+// rather than inventing a second CSS palette (no new external resource, and the
+// existing hues are already legible in both themes); repo and model are never
+// shown stacked against each other in the same chart, so sharing the array of
+// colour values causes no collision in practice.
+let MODEL_COLOR = new Map();
+const modelColor = key => MODEL_COLOR.get(key) || "var(--gray)";
+
 // Pinned role->stage mapping for the "tokens by stage" metric (#145 point 3).
 // Roles outside this map (e.g. architect/tech-writer, if ever dispatched with
 // tokens) land in an explicit "other" bucket — never silently dropped.
 const ROLE_STAGE = { coder:"impl", devops:"impl", reviewer:"review", qa:"verify", runner:"verify" };
+
+// Single definition of "execution time" for the whole page (#35, #31): the sum of
+// timing.stage_seconds for the work stages only. An ALLOWLIST, not an exclusion
+// list — an exclusion list is exactly how #35's defect got in: a stage nobody
+// anticipated ("closed") silently counted as work. Both the summary tile
+// (executionSeconds()) and the per-task stage bar (taskCard) read this one
+// constant; neither may derive its own filter.
+const EXECUTION_STAGES = ["planning","impl","tests","review","verify"];
+// Everything that is queue/wait time, not execution: "ready" (queued, admissible)
+// and "awaiting-answer" (parked on the user) are queue time exactly like
+// "backlog" is; "closed" is the terminal no-op stage. Queue time is not deleted
+// from the page (it moves to its own panel in #40) — this list only says what
+// execution time must NOT include.
+const NON_EXECUTION_STAGES = ["backlog","ready","awaiting-answer","closed"];
+// Bucket universe for the breakdown engine's "stage" dimension (#49): the SAME two
+// arrays above, never a third stage list. Order here doubles as the dimension's own
+// bucket order (bdSortKeys()) — execution stages first (their existing left-to-right
+// order), then the queue/terminal ones, matching the per-task stage bar elsewhere.
+const STAGE_VOCAB = EXECUTION_STAGES.concat(NON_EXECUTION_STAGES);
+// Breakdown-block-ONLY narrowing of the bucket universe above (#61): "backlog"
+// carries zero information as a legend/panel bucket there — under "tasks" it is
+// a constant equal to the task count (every task visits it), and under "time" it
+// is queue time the task row's own "waited" figure already reports (#55, waitSeconds()
+// below) — it explains nothing here and only lengthens the page's longest legend.
+// This is STAGE_VOCAB itself with the one exclusion named ONCE, not a third stage
+// list: breakdownSeries()/bdSortKeys()/bdRowValues() read this constant for the
+// "stage" dimension instead of STAGE_VOCAB directly. Nothing else on the page is
+// affected — the per-task stage bar and executionSeconds()/waitSeconds() keep
+// reading EXECUTION_STAGES/NON_EXECUTION_STAGES (and so keep counting "backlog")
+// exactly as before.
+const BD_STAGE_VOCAB = STAGE_VOCAB.filter(s => s !== "backlog");
 
 // ---------------------------------------------------------- rebuild trigger --
 // #10 D5: the dashboard's own project pipeline IS the rebuild (mine -> data.json ->
@@ -357,6 +678,15 @@ const sleep = ms => new Promise(res => setTimeout(res, ms));
 // #142 of one repo at #142 of another. A record without the annotation (data.json from
 // an older single-repo build) degrades to "—" and unlinked text rather than a wrong link.
 const repoOf    = r => (r && r.repo) || {};
+// ------------------------------------------------------ issue_type annotation (#45) --
+// Every record carries the miner's `issue_type` annotation — the GitLab work-item
+// type ("task" | "issue" | ...) of the item the report's own comment was posted on,
+// read from the live API by build.py, never from inside the foreign
+// kekrop-task-report/1 block (raw-first holds). A record whose `issue_type` is
+// absent or anything other than the literal "task" (an older data.json predating
+// #45, or any other value GitLab might report) is deliberately NOT counted as a
+// Task — an absent value must never silently read as "Task" (#45 point 3).
+const isTask = r => (r && r.issue_type) === "task";
 const repoSlug  = r => repoOf(r).slug || "—";
 // Short label: the slug minus its top-level group segment ("kekrop-lab/agent-core/
 // instructions" -> "agent-core/instructions"). Still unambiguous, half the width.
@@ -412,16 +742,27 @@ function wallSeconds(r){
   if (!t.created || !t.closed) return null;
   return (new Date(t.closed) - new Date(t.created))/1000;
 }
-// Execution time for one report (#151): the sum of timing.stage_seconds,
-// excluding "backlog" (queue wait, #150) and "awaiting-answer" (parked on a
-// user decision) — neither is work, so both are dropped from the sum the same
-// way, by key name, regardless of whether the report carries them at all.
+// Execution time for one report (#151, redefined #35): the sum of
+// timing.stage_seconds restricted to EXECUTION_STAGES — an allowlist, so a
+// stage_seconds key this page has never seen before (like "closed" turned out
+// to be) is dropped by construction instead of silently counting as work.
 // Returns null when the report has no stage_seconds object at all (an honest
 // gap — such a report is skipped by callers, never counted as 0 execution).
 function executionSeconds(r){
   const ss = (r.timing||{}).stage_seconds;
   if (!ss) return null;
-  return Object.entries(ss).reduce((a,[s,v]) => (s === "backlog" || s === "awaiting-answer") ? a : a + v, 0);
+  return Object.entries(ss).reduce((a,[s,v]) => EXECUTION_STAGES.includes(s) ? a + v : a, 0);
+}
+// Waited time for one report (#55): executionSeconds()'s NON_EXECUTION_STAGES
+// counterpart, same allowlist discipline (a stage key neither list names is
+// dropped, not guessed into either side) and the same honest-gap null when the
+// report carries no stage_seconds at all. This is the per-task figure the old
+// "Wait vs work" panel only ever showed aggregated; the definition itself is
+// unchanged — same two vocab arrays, same "sum of stage_seconds" formula.
+function waitSeconds(r){
+  const ss = (r.timing||{}).stage_seconds;
+  if (!ss) return null;
+  return Object.entries(ss).reduce((a,[s,v]) => NON_EXECUTION_STAGES.includes(s) ? a + v : a, 0);
 }
 
 // tooltip
@@ -429,9 +770,29 @@ const TT = $("#tooltip");
 function tipShow(e, html){ TT.innerHTML = html; TT.style.opacity = 1; tipMove(e); }
 function tipMove(e){ TT.style.left = (e.clientX + 12) + "px"; TT.style.top = (e.clientY + 12) + "px"; }
 function tipHide(){ TT.style.opacity = 0; }
+// Positions the tooltip off the node's own box rather than a cursor position —
+// the path a keyboard focus event has no mouse coordinates to offer bindTip()'s
+// mouse branch (#62: "keyboard-focusing... shows a tip").
+function tipShowAt(node, html){
+  const r = node.getBoundingClientRect();
+  TT.innerHTML = html;
+  TT.style.opacity = 1;
+  TT.style.left = r.left + "px";
+  TT.style.top = (r.bottom + 8) + "px";
+}
 function bindTip(node, html){
   node.addEventListener("mousemove", e => tipShow(e, html));
   node.addEventListener("mouseleave", tipHide);
+  // Keyboard-focus parity (#62): every bindTip() caller gets this for free.
+  // The rule is about the node, not the call site: el() (index.html:671)
+  // never sets tabindex, so a plain div/span it produces is not focusable —
+  // focus/blur simply never fire there, whatever it is bound to. It fires
+  // only where the bound node can itself take focus: linkOrText()'s <a>
+  // (when it returns one, e.g. the repo chip) and a real <button> (the
+  // metric/dimension buttons, the legend chips) genuinely gain a
+  // keyboard-triggered tip here.
+  node.addEventListener("focus", () => tipShowAt(node, html));
+  node.addEventListener("blur", tipHide);
 }
 
 // horizontal bar rows into a container
@@ -441,6 +802,12 @@ function barRows(container, rows, opts){
   if (!rows.length){ container.appendChild(el("div","empty","no data")); return; }
   rows.forEach(r => {
     const row = el("div","barrow");
+    // #54: optional — only the breakdown block's own total-list rows pass a
+    // `key` (renderTotal() below); every other barRows() caller on this page
+    // leaves it unset, and this line is then simply a no-op for them. Setting
+    // it here (rather than in renderTotal()) keeps the ONE bdKey wiring point
+    // that both callers already share (barRows() itself).
+    if (r.key != null) row.dataset.bdKey = r.key;
     row.appendChild(el("div","lbl", r.label));
     const track = el("div","track");
     const fill = el("div","fill");
@@ -457,9 +824,128 @@ function barRows(container, rows, opts){
 // ---------------------------------------------------------------- data load --
 let ALL = [];
 let META = {};
-let CUR = [];                 // last filtered rows (so a metric toggle can re-render one chart)
-let roleMetric = "tokens";    // "tokens" | "time" — the "By role" chart metric
-let stageMetric = "time";     // "time"   | "tokens" — the "By stage" chart metric
+let CUR = [];                 // last filtered rows (so a dimension/metric toggle can re-render one chart)
+// The shared Dimension x Metric control bar (#36) — governs the breakdown block
+// only (#37 trend, #38 by-repository small multiples). Module-level, so a
+// re-render triggered by the top filter bar (render()) never resets the selection.
+let bdDimension = "repo";     // "repo" | "model" | "role" | "stage"
+let bdMetric = "tasks";       // "tasks" | "tokens" | "time"
+// The legend IS the page's filter now (#53, replaces #39's block-local display
+// filter): one exclusion Set PER dimension, keyed by that dimension's own
+// bdKeyOf() vocabulary, so a selection made under "Role" is never lost when the
+// user switches to "Stage" — the old #39 behaviour of clearing on every
+// dimension change is gone (#53 point 3: selections persist per dimension AND
+// combine across dimensions as a conjunction, see bdLegendPasses() below).
+// Toggle direction (#53 point 2): a click TOGGLES a value OFF, starting from
+// "all shown" — every dimension starts with an empty Set (nothing hidden), the
+// same shape the old #39 display filter already had; this was chosen because it
+// is the closer generalization of the single-value dropdowns being removed
+// (repo/role/model), not because it needed inventing from scratch. Module-level
+// for the same reason bdDimension/bdMetric are: it must survive a render() call
+// (render() reads it, it never resets it).
+const BD_HIDDEN = { repo: new Set(), model: new Set(), role: new Set(), stage: new Set() };
+
+// Hover isolation (#54) — a TRANSIENT highlight, deliberately kept independent
+// of BD_HIDDEN and of render(): hovering never re-filters `rows` and never
+// touches the legend's persistent exclusion Sets, so a value the legend has
+// hidden stays hidden while some other value is hovered, and releasing the
+// hover restores exactly the pre-hover picture (#54 point 3's own wording) —
+// there is nothing to "restore" because nothing about the data or the filter
+// ever changed, only two CSS classes on already-rendered nodes.
+//
+// One mechanism for the whole block (#54 point 1: reuse #51's addressable
+// <path>/`dataset.bdKey`, never a second one): every element that represents
+// one bucket of the CURRENT bdDimension — trend segments, donut wedges, total
+// list rows, legend chips — carries `dataset.bdKey` with that bucket's own
+// breakdownSeries() key, and bdSetHover() below is the ONE place that reads
+// or writes the highlight. Delegated at `document` level (bound exactly once,
+// module scope) rather than bound per-element per-render: every one of those
+// four panels replaces its DOM wholesale on each render() (innerHTML="" then
+// rebuild), which would silently drop a per-node listener; delegation reads
+// `dataset.bdKey` off whatever node is live at event time, so it survives any
+// number of re-renders for free.
+let bdHoverKey = null;   // the bucket key currently isolated, or null
+// A legend chip for a value the legend has already hidden (`.off`) never
+// drives isolation — hovering it would dim every value the legend still
+// shows for nothing currently on screen to highlight in return, which is
+// exactly the "reveal what the filter excluded" #54 point 3 rules out. Such
+// a chip keeps its own dimmed/struck-through look untouched instead.
+function bdHoverEligible(node){ return !node.classList.contains("off"); }
+function bdSetHover(key){
+  bdHoverKey = key;
+  document.querySelectorAll("[data-bd-key]").forEach(node => {
+    if (!bdHoverEligible(node)){ node.classList.remove("bd-dim","bd-hi"); return; }
+    if (bdHoverKey == null){ node.classList.remove("bd-dim","bd-hi"); return; }
+    const match = node.dataset.bdKey === bdHoverKey;
+    node.classList.toggle("bd-hi", match);
+    node.classList.toggle("bd-dim", !match);
+  });
+}
+// mouseover/mouseout (bubbling) rather than mouseenter/mouseleave, so ONE pair
+// of listeners at `document` covers every bucket node the block ever draws,
+// present or future — the same delegation reasoning as the comment above.
+// `relatedTarget` guards against re-firing while the pointer moves between a
+// bucket node and its own descendants (e.g. the <text> labels inside an SVG
+// bar) rather than actually leaving it.
+document.addEventListener("mouseover", e => {
+  const t = e.target.closest && e.target.closest("[data-bd-key]");
+  if (t && bdHoverEligible(t)) bdSetHover(t.dataset.bdKey);
+});
+document.addEventListener("mouseout", e => {
+  const t = e.target.closest && e.target.closest("[data-bd-key]");
+  if (!t) return;
+  const to = e.relatedTarget;
+  if (!to || !t.contains(to)) bdSetHover(null);
+});
+// Keyboard/pointer-less parity (#54 point 5): a legend chip is a real
+// <button>, already tab-reachable and already operable (click toggles the
+// filter) without the mouse — focusing it drives the SAME isolation a mouse
+// hover would, so tabbing through the legend gets the highlight too, and
+// blurring releases it exactly like a mouseout does. This is additive: the
+// legend's filter click and every value's own on-page figures (tiles, lists,
+// tooltips) all worked before this Task and still do if a reader never
+// touches hover/focus at all — isolation is a bonus lens, never the only way
+// to reach a value (#54 point 5's own wording).
+document.addEventListener("focusin", e => {
+  const t = e.target.closest && e.target.closest(".bd-legend .item");
+  if (t && bdHoverEligible(t)) bdSetHover(t.dataset.bdKey);
+});
+document.addEventListener("focusout", e => {
+  const t = e.target.closest && e.target.closest(".bd-legend .item");
+  if (t) bdSetHover(null);
+});
+
+// Trend chart zoom/pan (#37, re-rendered on the data window rather than the
+// picture as of #50). `trendView` is null | {start, days} — a DATA window: `start`
+// is the first visible day index (float, so a wheel/drag gesture can settle
+// between two day boundaries) and `days` is the number of data days it spans
+// (float, for the same reason). It is no longer a native-pixel viewBox window: the
+// chart is recomputed for whatever `days` count is visible (see renderTrend()),
+// so bar width/gap/font stay natural at every zoom level instead of being a
+// function of how far a viewBox happens to be stretched. null means "no
+// interaction yet (or reset)", so renderTrend() recomputes the default
+// last-7-data-days window fresh on every render rather than freezing a stale one
+// across a data refresh. `trendDrag` is module-level (not re-created per render)
+// so the pan gesture's window-level mousemove/mouseup listeners are bound exactly
+// ONCE (bindTrendDrag() below) — binding them inside renderTrend() itself would
+// leak a new pair of window listeners on every re-render (every top-filter
+// change, every dimension/metric toggle, every rebuild).
+let trendView = null;
+let trendDrag = null;
+// Collapsed max-heights for the panel containment mechanic (#41) — first-guess
+// ergonomic values (#41's own acceptance note): the Trend chart's own content is
+// fixed-height by construction (H=150 in renderTrend() below, plus the affordance
+// line), so this is a defensive frame guarantee rather than an everyday clamp;
+// Issue rollups grows in item count without bound, so this is the one that is
+// expected to actually clip on a real data set.
+const TREND_PANEL_MAX_H = 240;
+const ISSUE_ROLLUP_PANEL_MAX_H = 320;
+// Total panel (#51): same first-guess ergonomic value as the Trend chart it is
+// paired with — the pair is meant to read as two panels of matched height, and
+// the donut's own natural height (~180px) plus a ranked-list row per bucket is
+// the part that can actually grow past it (fifteen buckets, #51's own
+// constraint), same shape as ISSUE_ROLLUP_PANEL_MAX_H clipping a row list.
+const TOTAL_PANEL_MAX_H = 240;
 // No data has ever reached the page yet. Set (only) by applyData(), i.e. by the initial
 // load AND by a successful post-rebuild refresh. Read by render() to keep the load
 // failure on screen instead of overwriting it with a zeroed empty state.
@@ -472,16 +958,61 @@ let LOAD_ERROR = "";
 // text), on exactly the path where it is the user's only way out. Bound once here,
 // before the fetch, and never re-bound (boot() may run again after a rebuild).
 function bindControls(){
-  ["#f-repo","#f-issue","#f-role","#f-model","#f-from","#f-to"].forEach(s => $(s).addEventListener("change", render));
+  // repo/role/model moved into the legend, issue removed outright (#53) — the
+  // date range is the only field left in the top bar.
+  ["#f-from","#f-to"].forEach(s => $(s).addEventListener("change", render));
   $("#reset").addEventListener("click", () => {
-    $("#f-repo").value = ""; $("#f-issue").value = ""; $("#f-role").value = ""; $("#f-model").value = "";
     $("#f-from").value = ""; $("#f-to").value = "";
+    // Full reset (#53): the date range AND every dimension's legend filter —
+    // the page-wide "Clear all filters" button below (in the legend's own
+    // action slot, renderBdLegendActions()) is the scoped version of this
+    // that leaves the date range alone.
+    BD_DIMENSIONS.forEach(([dim]) => BD_HIDDEN[dim].clear());
     render();
   });
   $("#rebuild").addEventListener("click", rebuild);
   $("#rebuild-stop").addEventListener("click", requestStop);
+  // Legend header actions (#60): "Show all" clears only the CURRENTLY selected
+  // dimension (bdDimension is read fresh at click time, so this stays correct
+  // across any number of dimension switches); "Clear all filters" clears every
+  // dimension but never the date range (that stays "Reset", above). Both
+  // buttons are static markup and always enabled/disabled by
+  // renderBdLegendActions(), never appended/removed.
+  $("#bd-show-all").addEventListener("click", () => { BD_HIDDEN[bdDimension].clear(); render(); });
+  $("#bd-clear-all").addEventListener("click", () => {
+    BD_DIMENSIONS.forEach(([d]) => BD_HIDDEN[d].clear());
+    render();
+  });
 }
 bindControls();
+
+// Trend chart pan (#37) — bound ONCE at module scope (see `trendDrag` above): a
+// mousedown on the current trend SVG (set up per-render in renderTrend()) fills in
+// `trendDrag`, and these two shared listeners drive the gesture regardless of which
+// render created the SVG currently being dragged.
+function bindTrendDrag(){
+  window.addEventListener("mousemove", e => {
+    if (!trendDrag) return;
+    const { rect, startClientX, startView, clamp, onMove } = trendDrag;
+    // #50: rect is cached ONCE at mousedown (below), never re-measured off the
+    // live SVG node here — a drag no longer just rewrites one persistent node's
+    // viewBox, it triggers a real re-render on every move (see onMove), which
+    // replaces that node. The panel's own on-screen box doesn't move or resize
+    // just because its content re-rendered, so the cached rect stays valid for
+    // the whole gesture.
+    const dayPerPx = rect.width ? startView.days / rect.width : 0;
+    onMove(clamp({ start: startView.start - (e.clientX - startClientX) * dayPerPx, days: startView.days }));
+  });
+  window.addEventListener("mouseup", () => {
+    if (!trendDrag) return;
+    const drag = trendDrag;
+    trendDrag = null;   // cleared BEFORE onEnd's settle render, so that render's
+                         // own "is a drag in flight" check (renderTrend()'s cursor
+                         // line) reads false and the cursor settles back to "grab".
+    drag.onEnd();
+  });
+}
+bindTrendDrag();
 
 // The load failure is a page state, not a one-off message: render() repaints it whenever
 // it is asked to draw with no data, so clicking "Reset" cannot silently replace the
@@ -508,26 +1039,21 @@ fetch("data.json", {cache:"no-store"})
     showLoadError();
   });
 
-// unique helpers over reports
-const rolesOf  = r => [...new Set((r.dispatches||[]).map(d => d.role).filter(Boolean))];
-const modelsOf = r => [...new Set((r.dispatches||[]).map(d => d.model).filter(Boolean))];
 // Repo-qualified Issue key (#10 D3): "<repo-slug>:<issue|none>". Never the bare iid —
 // Issue #140 exists in more than one repo and must never be merged into one bucket.
+// Grouping only (Issue rollups, the Tasks table, #10/#42) — the `issue` top-bar
+// dropdown that used to read this key is gone outright (#53 point 6: no legend
+// representation for it, and no replacement control).
 const issueKey = r => repoSlug(r) + ":" + (r.issue == null ? "none" : String(r.issue));
 function splitIssueKey(k){ const i = k.lastIndexOf(":"); return [k.slice(0, i), k.slice(i + 1)]; }
-function issueKeyLabel(k){
-  const [slug, iid] = splitIssueKey(k);
-  return repoShort(slug) + (iid === "none" ? " · no Issue" : " #" + iid);
-}
 
 // "A data set arrived" — the initial load and every post-rebuild refresh go through
-// here, so it must stay idempotent: applyData() and both renderToggle() calls rebuild
+// here, so it must stay idempotent: applyData() and the renderToggle() call rebuild
 // their DOM from scratch (innerHTML = ""), and no listener is attached here any more
 // (see bindControls()), so nothing stacks on a second call.
 function boot(d){
   applyData(d);
-  renderRoleToggle();
-  renderStageToggle();
+  renderBdControls();
   render();
 }
 
@@ -541,6 +1067,13 @@ function applyData(d){
 
   const slugs = [...new Set(ALL.map(repoSlug))].sort();
   REPO_COLOR = new Map(slugs.map((s, i) => [s, REPO_PALETTE[i % REPO_PALETTE.length]]));
+
+  // Model values `default`, `inherit` and `null` are real in the live data (#36):
+  // each is its own bucket, `null` normalized to "unspecified" — never dropped and
+  // never merged into a named model.
+  const modelKeys = [...new Set(ALL.flatMap(r =>
+    (r.dispatches || []).map(d => d.model == null ? "unspecified" : d.model)))].sort();
+  MODEL_COLOR = new Map(modelKeys.map((k, i) => [k, REPO_PALETTE[i % REPO_PALETTE.length]]));
 
   const projects = (META.source && META.source.projects) || [];
   const gen = META.generated_at ? `generated ${META.generated_at}` : "";
@@ -566,26 +1099,11 @@ function applyData(d){
     ? projects.map(p => `${p.slug} — ${p.reports} ${p.reports === 1 ? "report" : "reports"}`).join("\n")
     : "";
   updateRebuildAvailability();
-
-  const keep = {
-    repo:  val("#f-repo"), issue: val("#f-issue"),
-    role:  val("#f-role"), model: val("#f-model")
-  };
-  const issues = [...new Set(ALL.map(issueKey))].sort(cmpIssueKey);
-  const roles  = [...new Set(ALL.flatMap(rolesOf))].sort();
-  const models = [...new Set(ALL.flatMap(modelsOf))].sort();
-  fillSelect($("#f-repo"),  "All", slugs.map(s => [s, repoShort(s)]));
-  fillSelect($("#f-issue"), "All", issues.map(i => [i, issueKeyLabel(i)]));
-  fillSelect($("#f-role"),  "All", roles.map(r => [r, r]));
-  fillSelect($("#f-model"), "All", models.map(m => [m, m]));
-  restore("#f-repo", keep.repo); restore("#f-issue", keep.issue);
-  restore("#f-role", keep.role); restore("#f-model", keep.model);
-}
-const val = sel => { const n = $(sel); return n ? n.value : ""; };
-function restore(sel, value){
-  if (!value) return;
-  const n = $(sel);
-  if ([...n.options].some(o => o.value === value)) n.value = value;
+  // repo/issue/role/model selection state used to be restored here (the old
+  // top-bar dropdowns, #10/#36) — gone with them (#53): the legend's own
+  // BD_HIDDEN sets already survive a data refresh unchanged (module-level,
+  // untouched by applyData()), so there is nothing left for this function to
+  // preserve across a rebuild.
 }
 // Repo slug first, then Issue iid numerically, "no Issue" last within its repo.
 function cmpIssueKey(a, b){
@@ -595,52 +1113,542 @@ function cmpIssueKey(a, b){
   return (+ia) - (+ib);
 }
 
-// metric toggles for the two charts (#145 point 3)
-function renderToggle(box, options, current, onPick){
+// ---------------------------------------------------- panel containment (#41) --
+// Unified containment mechanic: a fixed max-height on the panel body with an
+// inner scroll, an Expand/Collapse control in the header, and a clipped-signal
+// caption (CSS `.panel-body.clipped + .panel-clip-hint`) shown ONLY when the
+// body actually overflows its collapsed height — never claimed for a panel
+// that happens to fit exactly. One helper backs both the "Trend by closing
+// day" and "Issue rollups" call sites (#41's own "Done when"). State is
+// per-panel, in-memory only, not persisted (agreed with the user, #41).
+const PANEL_EXPANDED = new Set();   // panel keys currently expanded
+
+// key: stable per-panel id ("ch-trend" | "issue-rollup") — doubles as the
+// header toggle button's id (`#${key}-toggle`, see the static markup) and the
+// PANEL_EXPANDED entry. bodyEl: the panel's content container — the caller has
+// already rendered its CONTENT into it (chart/grid) before calling this;
+// containPanel() only manages the containment chrome around that content.
+// max: the panel's collapsed max-height in px (a first-guess ergonomic value,
+// #41's own acceptance note — judged on the live page, not a fixed contract).
+// onToggle: re-renders just this one panel, exactly like the existing
+// dimension/metric toggle bar (renderBdControls()) already re-renders its own
+// panels on a pick.
+function containPanel(key, bodyEl, max, onToggle){
+  const expanded = PANEL_EXPANDED.has(key);
+
+  // Measure the body's OWN natural height with any earlier render's clamp
+  // cleared first — comparing scrollHeight against max while still clamped
+  // would compare the box against itself and always read "fits".
+  bodyEl.style.maxHeight = "none";
+  const overflows = bodyEl.scrollHeight > max + 1;   // +1: sub-pixel layout noise
+  bodyEl.style.maxHeight = expanded ? "none" : max + "px";
+  bodyEl.classList.toggle("expanded", expanded);
+  bodyEl.classList.toggle("clipped", overflows && !expanded);
+
+  // The control exists only when the body genuinely overflows — no button,
+  // no clipped caption, nothing claiming there is more (#41's acceptance
+  // wording). `overflows` is measured independently of `expanded` above, so
+  // an already-expanded, genuinely-overflowing panel still shows "Collapse".
+  const btn = $(`#${key}-toggle`);
+  btn.hidden = !overflows;
+  btn.textContent = expanded ? "Collapse" : "Expand";
+  if (!btn.dataset.bound){
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+      if (PANEL_EXPANDED.has(key)) PANEL_EXPANDED.delete(key); else PANEL_EXPANDED.add(key);
+      onToggle();
+    });
+  }
+}
+
+// generic dimension/metric toggle-group renderer, shared by the breakdown
+// control bar (#145 point 3, #36). `badgeOf` is optional (only the Dimension
+// group passes one, see renderBdControls()): when given, every button gets an
+// always-present hidden-value-count slot (#60, replacing the removed
+// "Active filters" strip) — `badgeOf(val)` returns how many values are
+// currently hidden under that option. The slot is always rendered, empty and
+// `visibility:hidden` at count 0 (CSS `.toggle-badge`), so a button's own
+// width never depends on whether anything is hidden under it — the same
+// constant-geometry guarantee this Task is about, one level down. The count
+// is also folded into the button's own accessible name (screen readers never
+// see the coloured pill alone) and given a tooltip via the page's own
+// bindTip(). `tipOf` is likewise optional (only the Metric group passes one,
+// #62): when given, the WHOLE button gets a bindTip() explaining what
+// `label` actually counts — reusing the same mechanism, never a second one.
+function renderToggle(box, options, current, onPick, badgeOf, tipOf){
   box.innerHTML = "";
   options.forEach(([val, label]) => {
-    const b = el("button", null, label);
+    const b = el("button");
     if (val === current) b.className = "on";
+    b.type = "button";
+    b.appendChild(document.createTextNode(label));
+    if (badgeOf){
+      const n = badgeOf(val);
+      const badge = el("span", "toggle-badge", n ? String(n) : "");
+      b.appendChild(badge);
+      b.setAttribute("aria-label", n ? `${label}, ${n} value${n === 1 ? "" : "s"} hidden` : label);
+      if (n) bindTip(badge, `${n} value${n === 1 ? "" : "s"} hidden in ${label} — click to switch here`);
+    }
+    if (tipOf) bindTip(b, esc(tipOf(val)));
     b.addEventListener("click", () => onPick(val));
     box.appendChild(b);
   });
 }
-function renderRoleToggle(){
-  renderToggle($("#tg-role"), [["tokens","tokens"],["time","time"]], roleMetric, v => {
-    roleMetric = v; renderRoleToggle(); renderRoleChart(CUR, roleMetric);
-  });
+// -------------------------------------------------------- breakdown engine (#36) --
+// The single aggregation function every breakdown consumer (#37 "Trend by closing
+// day", #38 the "By repository" small multiples) calls — neither may compute its own
+// aggregate (Task #36's own "Done when"). It obeys the honesty constraint from #36's
+// description: Repository lives on the report itself (repo.slug) — one task is one
+// repo, and repo shares sum to the task total. Model and Role live on each
+// dispatches[] entry instead — a task can span several of either, so counting them
+// as "tasks" would produce shares that sum to MORE than the task total, and a
+// stacked bar whose height means nothing. The "tasks" metric therefore becomes a
+// dispatch count for those two dimensions, exposed under its own honest label
+// (bdMetricLabel()) rather than silently reusing "Tasks". Stage (#49) is a THIRD
+// shape again: it lives on timing.stage_seconds, a span of the task's own life
+// rather than a task or a dispatch — see bdMetricLabel()'s own comment for the unit
+// this becomes.
+const BD_DIMENSIONS = [["repo","Repository"],["model","Model"],["role","Role"],["stage","Stage"]];
+const BD_METRICS    = ["tasks","tokens","time"];
+
+// The metric's on-screen name depends on the dimension — see the honesty constraint
+// above. "Tasks"/"Execution time" only mean what they say for the repo dimension,
+// where one report is one unit; Model/Role read from dispatches[], so the same
+// figures are "Dispatches"/"Dispatch time" there — a different measurement, never
+// the same label (#36). Stage (#49) is neither: a stage is a SPAN of one task's
+// life, and a task can pass through several, so its own "tasks" count is "tasks that
+// passed through this stage" — a different unit again from the repo dimension's
+// "tasks" (that one sums to the task total; this one can sum to more, one task per
+// stage it touched) — labelled "Stage visits" rather than reusing either existing
+// word. Its "time" is the stage's OWN stage_seconds, queue stages included, so it is
+// neither "Execution time" (allowlisted to work stages only) nor "Dispatch time"
+// (there is no per-dispatch stage_seconds) — labelled "Stage time".
+function bdMetricLabel(metric, dimension){
+  if (metric === "tasks"){
+    if (dimension === "repo")  return "Tasks";
+    if (dimension === "stage") return "Stage visits";
+    return "Dispatches";
+  }
+  if (metric === "tokens") return "Tokens";
+  if (dimension === "repo")  return "Execution time";
+  if (dimension === "stage") return "Stage time";
+  return "Dispatch time";
 }
-function renderStageToggle(){
-  renderToggle($("#tg-stage"), [["time","time"],["tokens","tokens"]], stageMetric, v => {
-    stageMetric = v; renderStageToggle(); renderStageChart(CUR, stageMetric);
+
+// The tip shown on each metric button (#62), keyed off the SAME (metric,
+// dimension) pair bdMetricLabel() decides the label from — kept right beside
+// it so the label and its explanation can never drift apart. Only the repo
+// dimension's "Tasks"/"Execution time" mean exactly what their plain name
+// says; every other pairing renames the same measurement for the reason
+// bdMetricLabel()'s own comment above already gives, and this tip is that
+// reasoning made visible to a reader who never opens the source.
+function bdMetricTip(metric, dimension){
+  if (metric === "tasks"){
+    if (dimension === "repo")  return "The number of tasks in the current filter — one task, one count.";
+    if (dimension === "stage") return "How many tasks passed through this stage. One task counts once per stage it touched, so the total can be larger than the task count — that's why this isn't labelled \"Tasks\" or \"Dispatches\".";
+    return "The number of dispatches, not tasks — one task can span several models/roles, so the total can exceed the task count.";
+  }
+  if (metric === "tokens") return "Total tokens consumed, summed across dispatches with a known token count.";
+  if (dimension === "repo")  return "Total time spent in execution stages only (queue time excluded), summed per task.";
+  if (dimension === "stage") return "Total time this stage itself took, queue stages included — not limited to execution stages.";
+  return "Total wall time from dispatch start to end, summed across dispatches — a different measure from execution time.";
+}
+
+// Bucket key for one (report[, dispatch]) pair under a dimension. `d` is unused for
+// "repo" and required for "model"/"role"/"stage"'s own tokens metric (breakdownSeries()
+// only calls this from inside the branch that has one). Model `null` is a real bucket
+// ("unspecified"), never dropped and never merged into a named model (#36); a
+// dispatch with no role is skipped by the caller. Stage's own key (#49) reuses the
+// SAME pinned ROLE_STAGE map the tokens branch below uses, so a dispatch's tokens
+// always land on one stage consistently; a role outside that map (e.g. tech-writer)
+// lands in the SAME explicit "other" bucket — never silently dropped, and never a
+// second stage-vocabulary list, just STAGE_VOCAB's existing "other" escape hatch
+// reused. Only a dispatch with NO role at all is skipped (null) — that is the one
+// case with no honest stage to report, same gap the role dimension itself leaves
+// uncounted. breakdownSeries()'s own tasks/time branch for "stage" reads
+// timing.stage_seconds directly instead and never calls this helper.
+function bdKeyOf(dimension, r, d){
+  if (dimension === "repo")  return repoSlug(r);
+  if (dimension === "role")  return d.role || null;
+  if (dimension === "stage") return ROLE_STAGE[d.role] || (d.role ? "other" : null);
+  return d.model == null ? "unspecified" : d.model;
+}
+const bdLabelOf = (dimension, key) => dimension === "repo" ? repoShort(key) : key;
+function bdColorOf(dimension, key){
+  if (dimension === "repo")  return repoColor(key);
+  if (dimension === "role")  return roleColor(key);
+  // Stage (#49) reuses the SAME stageColor() mapping as the per-task stage bar —
+  // never a second colour assignment for the same stage.
+  if (dimension === "stage") return stageColor(key);
+  return modelColor(key);
+}
+// Stable bucket order: repo buckets sort in the same slug order REPO_COLOR was
+// assigned in at boot, so a repo keeps both its hue AND its position consistent
+// with every other repo-coloured element on the page. Model/role have no
+// pre-existing order to match, so alphabetical is the only stable choice. Stage
+// (#49) has its own natural order too — STAGE_VOCAB, the same list the per-task
+// stage bar follows — so it is neither alphabetical nor repo's slug order.
+// "other" (bdKeyOf()'s explicit unmapped-role bucket) is deliberately NOT in
+// STAGE_VOCAB — adding it there would be the third stage-vocabulary list #49
+// forbids — so it gets an explicit tail rank instead of falling out of
+// STAGE_VOCAB.indexOf()'s -1, which would sort it first, not last. Ranked
+// against BD_STAGE_VOCAB (#61), not STAGE_VOCAB itself, so "backlog" — already
+// never bumped into a bucket by breakdownSeries()/bdRowValues() below — cannot
+// resurface here either; every other stage keeps its STAGE_VOCAB-given order.
+function bdSortKeys(dimension, keys){
+  if (dimension === "repo"){
+    const order = [...REPO_COLOR.keys()];
+    return keys.sort((a,b) => order.indexOf(a) - order.indexOf(b));
+  }
+  if (dimension === "stage"){
+    const rank = k => k === "other" ? BD_STAGE_VOCAB.length : BD_STAGE_VOCAB.indexOf(k);
+    return keys.sort((a,b) => rank(a) - rank(b));
+  }
+  return keys.sort();
+}
+
+// The one aggregation function for the whole breakdown block (#36). `rows` is
+// whatever the top filter bar already produced (render()'s own `rows` / CUR) — the
+// breakdown obeys that filter by construction, there is no second filtering path.
+// Returns an ordered list of buckets: {key, label, color, value, covered, total}.
+// `covered`/`total` carry the honesty count for a metric that can have gaps
+// (tokens: `tokens:null` dispatches are excluded from the sum, #36; time: reports/
+// dispatches with no timing at all) so a consumer can render "covers N of M"
+// (the way renderRepoRollup() already does, index.html:1140-1143 pre-#36) without
+// recomputing anything itself. For the "tasks" metric there is no possible gap —
+// covered === total === value by construction.
+function breakdownSeries(rows, dimension, metric){
+  const buckets = new Map();   // key -> {total, covered, value}
+  const bump = key => {
+    if (key == null) return null;               // no role on this dispatch: skip
+    if (!buckets.has(key)) buckets.set(key, {total:0, covered:0, value:0});
+    return buckets.get(key);
+  };
+
+  if (dimension === "repo"){
+    rows.forEach(r => {
+      const b = bump(bdKeyOf("repo", r));
+      if (!b) return;
+      if (metric === "tasks"){ b.total++; b.covered++; b.value++; return; }
+      if (metric === "tokens"){
+        (r.dispatches||[]).forEach(d => {
+          b.total++;
+          if (d.tokens != null){ b.covered++; b.value += d.tokens; }   // null is never a zero
+        });
+        return;
+      }
+      // metric === "time": executionSeconds() (#35) per report — the repo dimension's
+      // own unit, an allowlisted sum of stage_seconds.
+      b.total++;
+      const e = executionSeconds(r);
+      if (e != null){ b.covered++; b.value += e; }
+    });
+  } else if (dimension === "stage"){
+    // Stage (#49, narrowed #61): bucket universe is BD_STAGE_VOCAB (STAGE_VOCAB
+    // minus "backlog") plus the one "other" escape hatch bdKeyOf() uses — never a
+    // second, separate stage-vocabulary list. Unlike repo (one report -> exactly
+    // one bucket), a task's own life visits
+    // MANY stages, so one report can bump SEVERAL stage buckets here — same
+    // shape as model/role's per-dispatch counting, but keyed by span-of-life
+    // rather than by dispatch.
+    if (metric === "tokens"){
+      // No per-dispatch stage_seconds exists; land each dispatch's tokens on its
+      // stage through the pinned ROLE_STAGE map (bdKeyOf()). A role outside that
+      // map lands in bdKeyOf()'s explicit "other" bucket — never silently
+      // dropped from this dimension's own "covers N of M" count. Only a dispatch
+      // with no role at all is skipped (bdKeyOf() returns null); that gap has no
+      // honest stage to report and matches the role dimension's own omission.
+      rows.forEach(r => (r.dispatches||[]).forEach(d => {
+        const b = bump(bdKeyOf("stage", r, d));
+        if (!b) return;
+        b.total++;
+        if (d.tokens != null){ b.covered++; b.value += d.tokens; }   // null is never a zero
+      }));
+    } else {
+      // "tasks" and "time" both read timing.stage_seconds directly. A report with no
+      // stage_seconds object at all is an honest gap and contributes to NO bucket —
+      // never a silent 0 — exactly like executionSeconds() already treats a missing
+      // object. A stage_seconds key outside BD_STAGE_VOCAB is dropped, not routed to
+      // an "other" bucket (#49's own "do not introduce a third stage list") — this
+      // is also how "backlog" itself is dropped from this dimension's bucket
+      // universe (#61): BD_STAGE_VOCAB already excludes it, so this one check both
+      // enforces the allowlist and carries the exclusion, with nothing bespoke.
+      rows.forEach(r => {
+        const ss = (r.timing||{}).stage_seconds;
+        if (!ss) return;
+        Object.entries(ss).forEach(([s, sec]) => {
+          if (!BD_STAGE_VOCAB.includes(s)) return;
+          const b = bump(s);
+          if (!b) return;
+          if (metric === "tasks"){
+            // "tasks that passed through this stage" (bdMetricLabel()'s "Stage
+            // visits") — one bump per stage a report actually touched, so the sum
+            // across buckets can exceed rows.length by construction.
+            b.total++; b.covered++; b.value++;
+            return;
+          }
+          // metric === "time": the stage's OWN seconds. Unlike executionSeconds()
+          // this is NOT restricted to EXECUTION_STAGES — every vocabulary stage,
+          // queue stages included, is a legitimate bucket here, since the point
+          // of this dimension is exactly to show where a task's time went, queue
+          // time included (#49).
+          b.total++; b.covered++; b.value += sec;
+        });
+      });
+    }
+  } else {
+    // model / role: the unit is dispatches[], never the task itself — see the
+    // honesty table in #36's own description.
+    rows.forEach(r => (r.dispatches||[]).forEach(d => {
+      const b = bump(bdKeyOf(dimension, r, d));
+      if (!b) return;
+      if (metric === "tasks"){ b.total++; b.covered++; b.value++; return; }   // = dispatch count
+      if (metric === "tokens"){
+        b.total++;
+        if (d.tokens != null){ b.covered++; b.value += d.tokens; }
+        return;
+      }
+      // metric === "time": dispatchSeconds() (started/ended wall time) — there is no
+      // per-dispatch stage_seconds, so this is a DIFFERENT measurement from
+      // executionSeconds() and is labelled "Dispatch time", never "Execution time".
+      b.total++;
+      const s = dispatchSeconds(d);
+      if (s != null){ b.covered++; b.value += s; }
+    }));
+  }
+
+  const keys = bdSortKeys(dimension, [...buckets.keys()]);
+  return keys.map(key => {
+    const b = buckets.get(key);
+    return { key, label: bdLabelOf(dimension, key), color: bdColorOf(dimension, key),
+             value: b.value, covered: b.covered, total: b.total };
   });
 }
 
-function fillSelect(sel, allLabel, pairs){
-  sel.innerHTML = "";
-  const o0 = el("option", null, allLabel); o0.value = ""; sel.appendChild(o0);
-  pairs.forEach(([v,l]) => { const o = el("option", null, l); o.value = v; sel.appendChild(o); });
+// -------------------------------------------------------- page filter engine (#53) --
+// The legend replaces the repo/issue/role/model top-bar dropdowns as the page's
+// own filter (#53's "Why this replaces..."): this is the one place a report is
+// judged pass/fail per dimension, reused by both the row-level filter (passes(),
+// currentFilter()) and the legend chrome (renderBdLegend(), the Dimension
+// button badges in renderBdControls(), #60).
+
+// This row's own set of values under `dimension` — reuses bdKeyOf() so the
+// filter's notion of "this row's role/model" never drifts from
+// breakdownSeries()'s own bucketing. repo is always exactly one value; role
+// and model are the per-dispatch bdKeyOf() set, same as breakdownSeries()'s
+// own model/role branch. Stage is the ONE dimension breakdownSeries() itself
+// builds from two different sources depending on bdMetric — timing.stage_seconds
+// for "tasks"/"time", per-dispatch ROLE_STAGE (bdKeyOf(), "other" fallback
+// included) for "tokens" — so this function unions both rather than picking
+// one: row-level filtering (BD_HIDDEN) is scoped by dimension only, never by
+// bdMetric, and must agree with whichever bucket the legend is currently
+// showing regardless of which metric put it there (Task #53 rework r1 — the
+// legend's own "other" chip filtered nothing while this function only read
+// the first source, MR !48 note 13714). An empty result means "no data for
+// this dimension on this row" — an honest gap that bdRowPasses() below must
+// never punish, the same honesty rule breakdownSeries() itself already
+// follows for a report with no timing/tokens.
+function bdRowValues(dimension, r){
+  if (dimension === "repo") return [repoSlug(r)];
+  const set = new Set();
+  if (dimension === "stage"){
+    // Two independent sources feed the Stage dimension's own buckets
+    // (breakdownSeries(), #49): timing.stage_seconds — the "tasks"/"time"
+    // metrics' own source, restricted to BD_STAGE_VOCAB (STAGE_VOCAB minus
+    // "backlog", #61), a name outside it dropped rather than routed to "other"
+    // (#49's "no third stage-vocabulary list") — and, per dispatch, the
+    // ROLE_STAGE map with its "other" fallback for a role outside it (the
+    // "tokens" metric's own source, bdKeyOf(), which never maps to "backlog"
+    // in the first place). A row is judged against BOTH here: the legend can
+    // show a bucket ("other", from a tech-writer dispatch — a real, dispatched
+    // role, project_params.md §7) that only ever appears via the second
+    // source, and BD_HIDDEN.stage has to match it regardless of which metric
+    // happens to be on screen right now — row-level filtering is not scoped by
+    // bdMetric (BD_HIDDEN is one Set per DIMENSION, same as role/model), so it
+    // must not agree with the legend only when one particular metric is
+    // selected (Task #53 rework r1, MR !48 note 13714 — a hidden "other" chip
+    // filtered nothing because this function only ever read the first
+    // source).
+    const ss = (r.timing||{}).stage_seconds;
+    if (ss) Object.keys(ss).forEach(s => { if (BD_STAGE_VOCAB.includes(s)) set.add(s); });
+    (r.dispatches||[]).forEach(d => {
+      const k = bdKeyOf("stage", r, d);
+      if (k != null) set.add(k);
+    });
+    return [...set];
+  }
+  (r.dispatches||[]).forEach(d => {
+    const k = bdKeyOf(dimension, r, d);
+    if (k != null) set.add(k);
+  });
+  return [...set];
+}
+
+// One dimension's own pass/fail judgement of one row (#53 point 2). A click
+// TOGGLES a value OFF, starting from "all shown" (BD_HIDDEN's own comment) — for
+// repo (always exactly one value per row) that alone already says everything:
+// hidden repo -> row fails. role/model/stage can carry SEVERAL values per row
+// (one per dispatch, or several stages visited), and the rule there is the direct
+// generalization of the single-value dropdown this replaces: that dropdown kept
+// a row when ANY ONE of its values matched the one selected value, so its
+// complement keeps a row when AT LEAST ONE of its values is still shown (not
+// hidden) — a row is only dropped once EVERY one of its own values in that
+// dimension has been hidden. A row with no data at all for this dimension
+// (bdRowValues() === []) always passes: there is nothing recorded to hide.
+function bdRowPasses(dimension, r){
+  const hidden = BD_HIDDEN[dimension];
+  if (!hidden.size) return true;
+  const vals = bdRowValues(dimension, r);
+  return vals.length === 0 || vals.some(v => !hidden.has(v));
+}
+
+// The full page-level predicate (#53 point 3): a conjunction across all four
+// dimensions — filtering two repositories, then switching to Role and filtering
+// a role, means BOTH constraints apply. This is the whole reason BD_HIDDEN is
+// one Set per dimension instead of one shared Set (the old #39 bdHidden): a
+// value never needs re-interpreting under a different dimension's vocabulary,
+// so there is nothing to reset on a dimension switch, and no ordering dependency
+// between the four Sets here.
+function bdLegendPasses(r){
+  return BD_DIMENSIONS.every(([dim]) => bdRowPasses(dim, r));
+}
+
+// Rows for the CURRENTLY displayed dimension's own legend strip (renderBdLegend()
+// below): every filter applies EXCEPT that one dimension's own BD_HIDDEN set, so
+// a value the user just hid stays listed (as an "off" chip) rather than
+// vanishing the instant nothing is left to click back on — the same reasoning
+// that keeps a bucket in breakdownSeries()'s own honesty accounting (#36)
+// independent of whatever is hidden. Still obeys the date range and every OTHER
+// dimension's hidden set, exactly like every other panel on the page.
+function bdLegendRows(){
+  const f = currentFilter();
+  return ALL.filter(r => {
+    const d = dayOf(r.timing && r.timing.closed);
+    if (f.from && d && d < f.from) return false;
+    if (f.to   && d && d > f.to)   return false;
+    return BD_DIMENSIONS.every(([dim]) => dim === bdDimension || bdRowPasses(dim, r));
+  });
+}
+
+// The shared control bar itself: two independent renderToggle() groups (#36's own
+// instruction to reuse renderToggle() rather than a second widget). Rendered once
+// from boot(); its state is module-level (bdDimension/bdMetric), so it survives
+// every re-render the top filter bar triggers (render() never touches it). Picking
+// a new dimension re-renders the metric toggle too, since the metric button labels
+// depend on the dimension (bdMetricLabel()).
+function renderBdControls(){
+  // Switching dimension/metric never touches BD_HIDDEN (#53 point 3 — the old
+  // #39 "clear on dimension change" is gone: each dimension keeps its own Set,
+  // so there is nothing to reset) and never changes which ROWS are filtered
+  // in (that is BD_HIDDEN's job, independent of which dimension is on screen)
+  // — only which panels are worth re-rendering: the legend (renderBdLegend(),
+  // its own rows per bdLegendRows()) and the two consumer panels that read
+  // bdDimension/bdMetric directly (#37 trend, #38 by-repository small
+  // multiples), off the SAME CUR the page filter (render()) already produced.
+  // The Dimension group's own badgeOf (#60) reads BD_HIDDEN[dim].size for
+  // EVERY dimension, not only the one on screen — this is what preserves
+  // #53 point 4's guarantee (a constraint set elsewhere stays visible) now
+  // that the separate "Active filters" strip is gone: render() itself also
+  // calls renderBdControls() on every page-filter change, so a legend click
+  // that changes BD_HIDDEN keeps every badge honest, not only the current one.
+  renderToggle($("#bd-dimension"), BD_DIMENSIONS, bdDimension, v => {
+    // Dimension change also changes the metric toggle's own labels
+    // (bdMetricLabel()'s honesty rule), so both re-render. It also changes the
+    // whole bdKey vocabulary (#54): a hover carried over from the previous
+    // dimension could otherwise "match" an unrelated key by coincidence, so
+    // it is released explicitly rather than left to whatever the next mouse
+    // event happens to do.
+    bdSetHover(null);
+    bdDimension = v;
+    renderBdControls(); renderBdLegend(); renderTrend(CUR); renderTotal(CUR); renderRepoRollup(CUR);
+  }, dim => BD_HIDDEN[dim].size);
+  renderToggle($("#bd-metric"), BD_METRICS.map(m => [m, bdMetricLabel(m, bdDimension)]), bdMetric, v => {
+    bdMetric = v; renderBdControls(); renderBdLegend(); renderTrend(CUR); renderTotal(CUR); renderRepoRollup(CUR);
+  }, null, m => bdMetricTip(m, bdDimension));
+}
+
+// Legend strip (#53, replaces #39's display-only version) — one item per value
+// of the current bdDimension, coloured and clickable; a click now filters the
+// WHOLE PAGE (BD_HIDDEN[bdDimension], the page filter engine above), not just
+// this block's own two panels, so it must run a full render() — tiles, the task
+// counter, every chart and the Tasks table all read the same filtered rows.
+// Bucket universe comes from bdLegendRows() — every filter EXCEPT this
+// dimension's own hidden set — so a value the user just hid stays listed (as an
+// "off" chip, clickable back on) instead of disappearing the moment it has no
+// surviving rows left to be enumerated from.
+//
+// The chip LIST is the part with unbounded item count (#60 point 4: Stage has
+// the most values) — it lives in its own bounded, scrollable box (`#bd-legend`,
+// CSS `.bd-legend{height; overflow-y:auto}`), while "Show all"/"Clear all
+// filters" sit in the fixed `.bd-legend-actions` slot beside it
+// (renderBdLegendActions() below), never appended into this list itself. The
+// scroll offset is captured/restored around the innerHTML rebuild below so a
+// filter click never jumps the reader's place in a long (Stage) list — #60's
+// own "Done when": clicking a value changes nothing outside the legend's own
+// scroll area.
+function renderBdLegend(){
+  const box = $("#bd-legend");
+  if (!box) return;
+  const scrollTop = box.scrollTop;
+  box.innerHTML = "";
+  const buckets = breakdownSeries(bdLegendRows(), bdDimension, bdMetric);
+  const hiddenSet = BD_HIDDEN[bdDimension];
+  buckets.forEach(b => {
+    const hidden = hiddenSet.has(b.key);
+    const item = el("button", "item" + (hidden ? " off" : ""));
+    item.type = "button";
+    item.setAttribute("aria-pressed", hidden ? "true" : "false");
+    // #54: the SAME key breakdownSeries() gave this bucket everywhere else on
+    // the page (trend segment, donut wedge, total-list row) — the one thing
+    // that lets bdSetHover() match a legend chip to its chart segments and
+    // back without a second lookup. A hidden ("off") chip keeps this dataset
+    // attribute too (bdHoverEligible() is what excludes it from isolation,
+    // not the attribute's absence).
+    item.dataset.bdKey = b.key;
+    const dot = el("span","dot"); dot.style.background = b.color;
+    item.appendChild(dot);
+    item.appendChild(el("span", null, b.label));
+    bindTip(item, hidden
+      ? "hidden from the whole page — click to show"
+      : "click to hide from the whole page");
+    item.addEventListener("click", () => {
+      if (hiddenSet.has(b.key)) hiddenSet.delete(b.key); else hiddenSet.add(b.key);
+      render();   // page filter changed — every panel must re-render, not just this block
+    });
+    box.appendChild(item);
+  });
+  box.scrollTop = scrollTop;
+  renderBdLegendActions();
+}
+
+// Legend header actions (#60, replaces the removed "Active filters" strip's
+// own "Clear all filters" and the old inline "Show all" that used to be
+// appended after the chips — see the CSS comment at `.bd-legend-hd` for why
+// that appending was the actual defect). Both buttons are static markup,
+// always rendered; this function only ever flips their `disabled` state, so
+// their own presence never moves anything (#60's "Done when": they only
+// enable/disable). Called from renderBdLegend(), which already runs on every
+// page-filter change AND every dimension/metric pick, so both scopes below
+// stay current without a separate call site of their own.
+function renderBdLegendActions(){
+  const showAll = $("#bd-show-all");
+  const clearAll = $("#bd-clear-all");
+  if (!showAll || !clearAll) return;
+  showAll.disabled = BD_HIDDEN[bdDimension].size === 0;
+  clearAll.disabled = !BD_DIMENSIONS.some(([d]) => BD_HIDDEN[d].size);
 }
 
 function currentFilter(){
-  return {
-    repo:  $("#f-repo").value,
-    issue: $("#f-issue").value,
-    role:  $("#f-role").value,
-    model: $("#f-model").value,
-    from:  $("#f-from").value,
-    to:    $("#f-to").value
-  };
+  // repo/issue/role/model are gone from here (#53) — the legend is the page's
+  // filter for all four of those dimensions now (bdLegendPasses() below); the
+  // date range is the only field the top bar still owns.
+  return { from: $("#f-from").value, to: $("#f-to").value };
 }
 function passes(r, f){
-  if (f.repo  && repoSlug(r) !== f.repo) return false;
-  if (f.issue && issueKey(r) !== f.issue) return false;
-  if (f.role  && !rolesOf(r).includes(f.role)) return false;
-  if (f.model && !modelsOf(r).includes(f.model)) return false;
   const d = dayOf(r.timing && r.timing.closed);
   if (f.from && d && d < f.from) return false;
   if (f.to   && d && d > f.to)   return false;
-  return true;
+  return bdLegendPasses(r);
 }
 
 // ------------------------------------------------------ rebuild button (D5) --
@@ -893,11 +1901,17 @@ function render(){
   const rows = ALL.filter(r => passes(r, f));
   CUR = rows;
   $("#count").innerHTML = `<b>${rows.length}</b> of ${ALL.length} tasks`;
+  // Dimension-button badges (#60): a legend click below only ever touches
+  // BD_HIDDEN[bdDimension] (the dimension currently on screen), but every
+  // OTHER dimension's own badge must stay honest too — renderBdControls()
+  // rebuilds both toggle groups from BD_HIDDEN fresh, same idempotent
+  // rebuild-from-scratch shape as every other render() call below.
+  renderBdControls();
   renderTiles(rows);
-  renderRoleChart(rows, roleMetric);
-  renderStageChart(rows, stageMetric);
   renderPipeChart(rows);
+  renderBdLegend();
   renderTrend(rows);
+  renderTotal(rows);
   renderRepoRollup(rows);
   renderIssueRollup(rows);
   renderTasks(rows);
@@ -931,11 +1945,11 @@ function renderTiles(rows){
     ["Problems found", revProb + qaProb, `review ${revProb} · QA ${qaProb}`],
     ["Commits", commits, `tests: +${tests}`],
     ["Lines of code", `+${fmtNum(added)}`, `−${fmtNum(removed)}`],
-    // Execution time (#151), NOT wall-clock: sum of a report's work-stage seconds,
-    // excluding "backlog" (queue) and "awaiting-answer" (parked on the user) — the
-    // user doesn't care how long a task sat in GitLab, only how long it took to work.
+    // Execution time (#151, redefined #35), NOT wall-clock: sum of EXECUTION_STAGES
+    // seconds only — "ready" (queued/admissible) and "awaiting-answer" (parked on
+    // the user) are queue time, not work, exactly like "backlog" already was.
     // The wall-clock figure still lives per-task and per-Issue, explicitly labeled.
-    ["Avg execution time", fmtDur(avgExec), "sum of work stages, excluding queue and waits"],
+    ["Avg execution time", fmtDur(avgExec), "sum of planning + impl + tests + review + verify"],
   ];
   const box = $("#tiles"); box.innerHTML = "";
   tiles.forEach(([k,v,sub]) => {
@@ -945,57 +1959,6 @@ function renderTiles(rows){
     if (sub) t.appendChild(el("div","sub", sub));
     box.appendChild(t);
   });
-}
-
-// "By role" chart — metric is "tokens" (dispatch tokens per role) or "time"
-// (dispatch ended-started windows per role). null values are skipped (honest gap).
-function renderRoleChart(rows, metric){
-  const isTok = metric === "tokens";
-  const fmt = isTok ? fmtTokens : fmtDur;
-  const unit = isTok ? "tokens" : "spent";
-  const byRole = {};
-  rows.forEach(r => (r.dispatches||[]).forEach(d => {
-    if (!d.role) return;
-    const v = isTok ? d.tokens : dispatchSeconds(d);
-    if (v == null) return;                    // never counted as 0
-    byRole[d.role] = (byRole[d.role]||0) + v;
-  }));
-  const data = Object.entries(byRole).sort((a,b)=>b[1]-a[1])
-    .map(([role,v]) => ({label:role, value:v, color:roleColor(role),
-      tip:`<b>${esc(role)}</b>: ${fmt(v)} ${unit}`}));
-  barRows($("#ch-role"), data, {fmt});
-}
-
-// "By stage" chart — metric is "time" (stage_seconds per stage) or "tokens"
-// (dispatch tokens folded onto stages via the pinned ROLE_STAGE map). null tokens
-// are skipped (honest gap), unmapped roles go to an explicit "other" bucket.
-// Backlog (queue wait, not execution) is excluded from BOTH metrics (#150): the
-// time branch drops the "backlog" key explicitly; the tokens branch never had it
-// in the first place since ROLE_STAGE has no entry mapping to it. This chart is
-// meant to read as execution time/tokens only — queue time is shown separately
-// on each task card (taskCard), never folded into a stage-sum aggregate.
-function renderStageChart(rows, metric){
-  const isTok = metric === "tokens";
-  const fmt = isTok ? fmtTokens : fmtDur;
-  const unit = isTok ? "tokens" : "spent";
-  const byStage = {};
-  if (isTok){
-    rows.forEach(r => (r.dispatches||[]).forEach(d => {
-      if (d.tokens == null) return;           // never counted as 0
-      const st = ROLE_STAGE[d.role] || "other";
-      byStage[st] = (byStage[st]||0) + d.tokens;
-    }));
-  } else {
-    rows.forEach(r => Object.entries((r.timing||{}).stage_seconds||{}).forEach(([s,sec]) => {
-      if (s === "backlog") return;            // queue wait, not execution (#150)
-      byStage[s] = (byStage[s]||0) + sec;
-    }));
-  }
-  const order = ["planning","tests","impl","review","verify","awaiting-answer","other"];
-  const data = Object.entries(byStage)
-    .sort((a,b)=> (order.indexOf(a[0])+1||99) - (order.indexOf(b[0])+1||99))
-    .map(([s,v]) => ({label:s, value:v, color:stageColor(s), tip:`<b>${esc(s)}</b>: ${fmt(v)} ${unit}`}));
-  barRows($("#ch-stage"), data, {fmt});
 }
 
 function renderPipeChart(rows){
@@ -1039,110 +2002,605 @@ function renderPipeChart(rows){
   box.appendChild(leg);
 }
 
-function renderTrend(rows){
-  const byDay = {};
-  rows.forEach(r => {
-    const d = dayOf(r.timing && r.timing.closed); if (!d) return;
-    byDay[d] = byDay[d] || {tasks:0, tokens:0};
-    byDay[d].tasks++;
-    (r.dispatches||[]).forEach(x => { if (x.tokens != null) byDay[d].tokens += x.tokens; });
-  });
-  const days = Object.keys(byDay).sort();
-  const box = $("#ch-trend"); box.innerHTML = "";
-  if (!days.length){ box.appendChild(el("div","empty","no data")); return; }
+// A breakdownSeries() value, formatted per the metric currently on the shared
+// control bar (#36) — the same three shapes every breakdown consumer needs; kept
+// local here since #37 is its only caller today (#38 gets its own if it needs one,
+// rather than this Task reaching into the shared engine block to add it there).
+function bdValueFmt(metric){
+  if (metric === "tokens") return fmtTokens;
+  if (metric === "time") return fmtDur;
+  return fmtNum;   // "tasks"/"dispatches" — a plain count
+}
 
-  // Give every day a fixed pixel slot so the chart never collapses (the old
-  // (W-pad*2)/n - 8 width went <=0 past ~63 days). The SVG width grows with the
-  // day count and the box scrolls horizontally; bars/labels stay a readable size,
-  // so it scales to hundreds of days. Dense charts drop per-bar text to avoid
-  // overlap (the tooltip still carries the exact figures).
-  const H = 150, pad = 26, slot = 34;
-  const W = Math.max(560, pad*2 + days.length*slot);
+// "Trend by closing day" (#37): one stacked bar per day that carries at least one
+// closed report, segmented by the shared Dimension x Metric control bar (#36) and
+// coloured from that dimension's own palette. Bar height = the day's grand total —
+// a stacked bar already carries it, so no separate total series is drawn (the ask's
+// own "Done when"). Like every other chart on this page, this reads the `rows` the
+// top filter bar already produced (render()'s own `rows` / CUR) and buckets them
+// through the shared breakdownSeries() engine (#36) — there is no second aggregation
+// path here. "Tasks only" is now true BY CONSTRUCTION rather than by assumption
+// (#45): the panel filters to isTask(r) itself, on its own copy of `rows`, so the
+// other panels sharing the same CUR are untouched — the 11 legacy Issue-typed
+// reports (and anything whose `issue_type` is simply absent) are excluded here, not
+// silently counted as Tasks.
+//
+// Zoom/pan (#37 point 4, fixed under #50 to change the DATA WINDOW rather than the
+// picture): `view` below is {start, days} — which data days are visible — and the
+// chart is laid out fresh, at a constant design width (see W below), for whatever
+// `view.days` count that is. Panning/zooming therefore reflows the bars (a
+// different day count occupies the same physical width differently) instead of
+// leaving every bar's own geometry untouched and stretching the picture around
+// them. `trendView` (module-level, see its own comment) persists the window
+// across a dimension/metric toggle (same `days` set, no reason to reset) and is
+// re-clamped against the current data on every call.
+function renderTrend(rows){
+  rows = rows.filter(isTask);   // #45: Tasks only, mechanically — see comment above
+  const byDay = new Map();
+  rows.forEach(r => {
+    const d = dayOf(r.timing && r.timing.closed);
+    if (!d) return;
+    if (!byDay.has(d)) byDay.set(d, []);
+    byDay.get(d).push(r);
+  });
+  const days = [...byDay.keys()].sort();
+  const box = $("#ch-trend"); box.innerHTML = "";
+  if (!days.length){
+    box.appendChild(el("div","empty","no data"));
+    containPanel("ch-trend", box, TREND_PANEL_MAX_H, () => renderTrend(rows));
+    return;
+  }
+
+  const N = days.length;
+  const metricLabel = bdMetricLabel(bdMetric, bdDimension);
+  const dimensionLabel = (BD_DIMENSIONS.find(([v]) => v === bdDimension) || [null,bdDimension])[1];
+  const fmtV = bdValueFmt(bdMetric);
+
+  // One breakdownSeries() call per day (#36's own engine, never a second aggregation
+  // path), plus the stable dimension-ordered key union across every day so a given
+  // key keeps the same stacking position and colour on every bar it appears in.
+  const perDay = days.map(d => breakdownSeries(byDay.get(d), bdDimension, bdMetric));
+  const keys = bdSortKeys(bdDimension, [...new Set(perDay.flatMap(segs => segs.map(s => s.key)))]);
+  const totals = perDay.map(segs => segs.reduce((a,s) => a + s.value, 0));
+  const maxTotal = Math.max(1, ...totals);
+
+  const H = 150, pad = 26;
+  // #50: W is a FIXED design width now — independent of the zoom window AND of the
+  // total day count. Before, the viewBox width WAS the zoom window itself (a flat
+  // 34px-per-day native layout), so narrowing it to zoom in shrank the viewBox far
+  // below the SVG element's own fixed CSS box width; preserveAspectRatio="none"
+  // (needed so the Y axis still fills its fixed H exactly) then stretched that
+  // narrow viewBox back up to the box's full width, magnifying glyph outlines,
+  // stroke widths and bar gaps right along with it on every zoom step — the
+  // "shakalitsya" the user reported. It also explains why the DEFAULT 7-day window
+  // already looked off: 7*34=238 native px stretched to fill a much wider box is
+  // the exact same over-magnification, just at the default zoom level instead of
+  // an extreme one. With W constant, the box->viewBox stretch factor only ever
+  // tracks the panel's own CSS width — same as every other fixed-viewBox chart in
+  // this file (e.g. bdMiniChart) — never the zoom level; zooming changes which
+  // days are drawn and how wide their slot is (below), never how far the picture
+  // is blown up.
+  const W = 640;   // ~ this panel's typical grid2-half-card interior width
+
+  const MIN_DAYS = 1;   // smallest allowed zoom window: one whole data day — the
+                         // finest granularity the data itself has, so there is
+                         // nothing a tighter zoom could ever reveal.
+
+  function clampView(v){
+    const dcount = Math.max(MIN_DAYS, Math.min(N, v.days));
+    const start = Math.max(0, Math.min(N - dcount, v.start));
+    return {start, days: dcount};
+  }
+  // Window bounds align EXACTLY with day-index boundaries (day i is [i, i+1)) — no
+  // extra margin baked in here, or the window bleeds into an adjacent day's bar
+  // (#37 rework round 1, MR !41 — same invariant, now expressed in day units).
+  function rangeView(startIdx, endIdxExclusive){
+    return clampView({ start: startIdx, days: endIdxExclusive - startIdx });
+  }
+  // Default: the last 7 DATA days — not the last 7 calendar days, so a data set
+  // with gaps never opens on an empty tail (#37's own wording). The default itself
+  // is unchanged by #50 — only the rendering AT this window is.
+  function defaultView(){ return rangeView(Math.max(0, N - 7), N); }
+
+  const view = trendView ? clampView(trendView) : defaultView();
+
+  // #50: bar width and gap follow from the VISIBLE day count against the fixed
+  // design width — this is what makes 7 days lay out as deliberately as 60 do, at
+  // every zoom level, instead of both being a scaled copy of one flat-34px layout.
+  const slot = (W - pad*2) / view.days;
   const bw = Math.max(3, Math.min(46, slot - 8));
-  const showLabels = days.length <= 40;
-  const maxT = Math.max(1, ...days.map(d => byDay[d].tasks));
+
   const svgNS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNS, "svg");
+  // #50: the viewBox is ALWAYS this fixed design box now — zoom/pan never rewrites
+  // it again; see the W comment above for why that rewrite was the bug.
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.style.width = W + "px"; svg.style.maxWidth = "none";  // override the global svg{width:100%}
-  // baseline
+  // preserveAspectRatio="none": the element's own box stays a fixed CSS
+  // width/height, so the default "meet" behaviour would letterbox instead of
+  // stretching to fill — this is the stretch the chart wants (X fills the box,
+  // Y always fits H exactly). Unlike before #50, this stretch factor is now
+  // constant across every zoom/pan state (W never changes), so it never compounds
+  // with the zoom level.
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.style.width = "100%"; svg.style.maxWidth = "none";
+  svg.style.height = H + "px";
+  // Cursor reflects whether a drag is actually in flight (module-level `trendDrag`,
+  // still set while an onMove-triggered re-render like this one is in progress) —
+  // #50: a real re-render now replaces the SVG node on every drag step, so the
+  // "grabbing" cursor has to be re-asserted on each new node rather than surviving
+  // as a leftover style mutation on one persistent node.
+  svg.style.cursor = trendDrag ? "grabbing" : "grab";
+  svg.style.touchAction = "none";
+
   const base = document.createElementNS(svgNS,"line");
   base.setAttribute("x1",pad); base.setAttribute("x2",W-pad);
   base.setAttribute("y1",H-pad); base.setAttribute("y2",H-pad);
   base.setAttribute("stroke","var(--line)"); svg.appendChild(base);
 
-  const step = (W - pad*2) / days.length;
-  days.forEach((d,i) => {
-    const v = byDay[d].tasks;
-    const h = (H - pad*2) * v / maxT;
-    const x = pad + i*step + (step-bw)/2;
-    const y = (H-pad) - h;
-    const rect = document.createElementNS(svgNS,"rect");
-    rect.setAttribute("x",x); rect.setAttribute("y",y);
-    rect.setAttribute("width",bw); rect.setAttribute("height",Math.max(2,h));
-    rect.setAttribute("rx",4); rect.setAttribute("fill","var(--accent)");
-    bindTip(rect, `<b>${esc(d)}</b>: ${v} tasks · ${fmtTokens(byDay[d].tokens)} tokens`);
-    svg.appendChild(rect);
+  // Labels stay a function of the VISIBLE window (#37 point 5), not of the whole
+  // data set — zooming into a dense range brings labels back even past the old
+  // whole-set threshold.
+  const showLabels = view.days <= 40;
+
+  // Only the days that actually fall (even partially) inside the window are drawn
+  // — #50: this is the data window, not a picture crop. The SVG's own default
+  // clipping (and `wrap`'s overflow:hidden below) trims a partial edge day the
+  // same way the old viewBox clip used to.
+  //
+  // #50 rework r1 (MR !47 Blocker): `view.start`/`view.days` are continuous day
+  // units after any wheel-zoom or drag-pan, so the window's own edges almost
+  // never land on a whole-day boundary — a day can be included here on the
+  // strength of a sliver of overlap. `pxOverlap(i)` maps that day's overlap
+  // with the window through the SAME linear scale (`pad + (t - view.start)*slot`)
+  // that the window itself maps through onto the fixed [pad, W-pad] plot area —
+  // by construction, ANY positive overlap maps inside that range, so a day is
+  // dropped here only when its overlap is sub-pixel (visually indistinguishable
+  // from zero, e.g. after an extreme wheel-zoom toward MIN_DAYS), never merely
+  // because it is "small".
+  function pxOverlap(i){
+    const s = Math.max(i, view.start), e = Math.min(i + 1, view.start + view.days);
+    return Math.max(0, e - s) * slot;
+  }
+  let firstIdx = Math.max(0, Math.floor(view.start));
+  let lastIdxExclusive = Math.min(N, Math.ceil(view.start + view.days));
+  while (firstIdx < lastIdxExclusive && pxOverlap(firstIdx) < 1) firstIdx++;
+  while (lastIdxExclusive > firstIdx && pxOverlap(lastIdxExclusive - 1) < 1) lastIdxExclusive--;
+
+  for (let i = firstIdx; i < lastIdxExclusive; i++){
+    const d = days[i];
+    const segs = perDay[i];
+    const byKey = new Map(segs.map(s => [s.key, s]));
+    const total = totals[i];
+    // An edge day (the window boundary can fall inside it) is positioned/clipped
+    // to its ACTUAL overlap with the window rather than to its full nominal
+    // slot: centering a `bw`-wide bar in the full slot, as an interior day does,
+    // ignored how little of that slot can be inside the window — the slot's own
+    // centre can sit entirely past `W` while the day's thin sliver of true
+    // overlap still maps inside it. An interior day's full slot is always
+    // entirely inside the window (its overlap equals the whole slot), so this
+    // clipping is a no-op for it and it renders exactly as before.
+    const overlapStartX = pad + (Math.max(i, view.start) - view.start) * slot;
+    const overlapEndX = pad + (Math.min(i + 1, view.start + view.days) - view.start) * slot;
+    const overlapW = Math.max(0, overlapEndX - overlapStartX);
+    const barW = Math.min(bw, overlapW);
+    const x = overlapStartX + (overlapW - barW) / 2;
+    let yCursor = H - pad;
+    keys.forEach(key => {
+      const s = byKey.get(key);
+      if (!s || !s.value) return;
+      const h = (H - pad*2) * s.value / maxTotal;
+      const y = yCursor - h;
+      // Legend filter (#53, was #39): `rows` already excludes a row whose EVERY
+      // value in this dimension is hidden (bdRowPasses()), but a row that
+      // survives on the strength of some OTHER, still-shown value can still
+      // carry a dispatch under this hidden key — this per-bucket suppression
+      // is what keeps that key's own slice off the chart regardless. A hidden
+      // key still reserves its own slice of the stack — advancing yCursor
+      // without drawing a rect leaves a GAP, never a redistribution, so the
+      // bar's total height (and every other day's, for comparison) stays
+      // truthful regardless of which values are currently hidden.
+      if (!BD_HIDDEN[bdDimension].has(key)){
+        const rect = document.createElementNS(svgNS,"rect");
+        rect.setAttribute("x",x); rect.setAttribute("y",y);
+        rect.setAttribute("width",barW); rect.setAttribute("height",Math.max(0.5,h));
+        rect.setAttribute("fill", bdColorOf(bdDimension, key));
+        // #54: same bdKey every other bucket node on the page carries — lets a
+        // hover here (or the matching legend chip/donut wedge) isolate this
+        // exact segment via the one shared bdSetHover() mechanism.
+        rect.dataset.bdKey = key;
+        // Share of the DAY total (#54 point 4): the one figure a stacked
+        // segment's own height cannot convey at a glance once several
+        // buckets sit close in size — everything else here (bucket, its
+        // figure, the day total) was already on this tooltip before this
+        // Task.
+        const share = total ? Math.round(100 * s.value / total) : 0;
+        bindTip(rect, `<b>${esc(d)} — ${esc(metricLabel)}</b><br>`
+          + `${esc(bdLabelOf(bdDimension, key))}: ${fmtV(s.value)} (${share}% of day)`
+          + `<br>day total: ${fmtV(total)}`);
+        svg.appendChild(rect);
+      }
+      yCursor = y;
+    });
     if (showLabels){
-      // value label
       const tv = document.createElementNS(svgNS,"text");
-      tv.setAttribute("x", x+bw/2); tv.setAttribute("y", y-4);
+      tv.setAttribute("x", x+barW/2); tv.setAttribute("y", (H-pad) - (H-pad*2)*total/maxTotal - 4);
       tv.setAttribute("text-anchor","middle"); tv.setAttribute("font-size","11");
-      tv.setAttribute("fill","var(--muted)"); tv.textContent = v;
+      tv.setAttribute("fill","var(--muted)"); tv.textContent = fmtV(total);
       svg.appendChild(tv);
-      // date label
       const td = document.createElementNS(svgNS,"text");
-      td.setAttribute("x", x+bw/2); td.setAttribute("y", H-pad+15);
+      td.setAttribute("x", x+barW/2); td.setAttribute("y", H-pad+15);
       td.setAttribute("text-anchor","middle"); td.setAttribute("font-size","10");
       td.setAttribute("fill","var(--muted)"); td.textContent = d.slice(5);
       svg.appendChild(td);
     }
+  }
+
+  // #50: every interaction below re-renders the actual data window (calls straight
+  // back into renderTrend) instead of touching a viewBox — there is no more cheap
+  // "scale only" path, because that path WAS the bug. A render here is a handful
+  // of rects/text per visible day, which is cheap enough at this scale (the same
+  // assumption the old debounced settle-render already relied on) to do on every
+  // wheel tick and mousemove, so the picture is never magnified even transiently.
+  //
+  // Wheel = zoom around the cursor. {passive:false} + preventDefault() only fire
+  // here, on the plot's own SVG element — never on window/document — so ordinary
+  // page scrolling stays untouched everywhere outside the plot (#37 point 4).
+  svg.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect();
+    const frac = rect.width ? (e.clientX - rect.left) / rect.width : 0.5;
+    const cursorDay = view.start + frac*view.days;
+    const factor = Math.pow(1.0015, e.deltaY);   // deltaY>0 (scroll down) = zoom out
+    trendView = clampView({ start: cursorDay - frac*view.days*factor, days: view.days*factor });
+    renderTrend(rows);
+  }, {passive:false});
+
+  // Drag = pan. The gesture itself is driven by the ONE shared pair of window
+  // listeners (bindTrendDrag(), module scope) — this only fills in `trendDrag` for
+  // the duration of the drag. `rect` is captured once, here, at gesture start (see
+  // bindTrendDrag's own comment for why it must not be re-measured off the SVG
+  // node during the gesture).
+  svg.addEventListener("mousedown", e => {
+    e.preventDefault();
+    svg.style.cursor = "grabbing";
+    trendDrag = {
+      rect: svg.getBoundingClientRect(),
+      startClientX: e.clientX,
+      startView: { start: view.start, days: view.days },
+      clamp: clampView,
+      onMove: nv => { trendView = nv; renderTrend(rows); },
+      onEnd: () => { renderTrend(rows); },   // settle: re-renders with trendDrag
+                                              // already null (bindTrendDrag), so
+                                              // the cursor above reads back "grab"
+    };
   });
-  const scroller = el("div");
-  scroller.style.overflowX = "auto";
-  scroller.appendChild(svg);
-  box.appendChild(scroller);
+
+  // Double-click resets to the default 7-day window (#37 point 4).
+  svg.addEventListener("dblclick", () => { trendView = null; renderTrend(rows); });
+
+  const wrap = el("div"); wrap.style.overflow = "hidden";
+  wrap.appendChild(svg);
+
+  // Visible affordance (#37 point 4): states the current window and offers "all
+  // time" — a chart that reveals its full range only to someone who guesses at the
+  // wheel is not discoverable. #50: `firstIdx`/`lastIdxExclusive` are read straight
+  // back from the same loop bounds that just drew the bars above, so this line is
+  // now the window actually rendered BY CONSTRUCTION, not a value recomputed
+  // separately from it (the old inverse-formula approach that went stale once
+  // already, #37 rework round 1).
+  const visStart = firstIdx;
+  const visEnd = Math.max(firstIdx, lastIdxExclusive - 1);
+  const info = el("div","trend-window");
+  info.appendChild(el("span", null,
+    `${metricLabel} stacked by ${dimensionLabel} — showing ${days[visStart]} – ${days[visEnd]} `
+    + `(${visEnd - visStart + 1} of ${N} days)`));
+  const allTimeBtn = el("button","reset","All time");
+  allTimeBtn.addEventListener("click", () => { trendView = clampView({start:0, days:N}); renderTrend(rows); });
+  info.appendChild(allTimeBtn);
+
+  box.appendChild(info);
+  box.appendChild(wrap);
+  containPanel("ch-trend", box, TREND_PANEL_MAX_H, () => renderTrend(rows));
 }
 
-// "By repository" (#10 D6) — tasks / tokens / execution time per repo. Execution
-// time is the SUM of executionSeconds() over the reports that carry stage_seconds;
-// reports without it are skipped (never folded in as 0), and the tooltip states how
-// many reports the figure actually covers, so a partial sum is never read as total.
-function renderRepoRollup(rows){
-  const byRepo = {};
-  rows.forEach(r => {
-    const k = repoSlug(r);
-    const b = byRepo[k] = byRepo[k] || {tasks:0, tokens:0, tokKnown:false, exec:0, execN:0, url:repoUrl(r)};
-    b.tasks++;
-    (r.dispatches||[]).forEach(d => { if (d.tokens != null){ b.tokens += d.tokens; b.tokKnown = true; } });
-    const e = executionSeconds(r);
-    if (e != null){ b.exec += e; b.execN++; }
+// ---------------------------------------------------------- donut geometry --
+// Hand-written SVG arc math (no library, `AGENTS.md` Part 2 §1) shared by
+// renderTotal() below. `angle` is in radians, 0 pointing along +x (3 o'clock);
+// renderTotal() starts its own sweep at -PI/2 (12 o'clock) and goes clockwise.
+function polarToCartesian(cx, cy, r, angle){
+  return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+}
+// One donut wedge as a closed path: outer arc from `startAngle` to `endAngle`,
+// straight step to the inner radius, inner arc back, close. `large` picks SVG's
+// large-arc-flag from the swept angle itself — never assumed 0, or any wedge
+// spanning more than a half turn (e.g. one dominant bucket among a couple of
+// slivers) would draw the SHORT way around and render inverted.
+function donutArcPath(cx, cy, rOuter, rInner, startAngle, endAngle){
+  const large = (endAngle - startAngle) > Math.PI ? 1 : 0;
+  const p0 = polarToCartesian(cx, cy, rOuter, startAngle);
+  const p1 = polarToCartesian(cx, cy, rOuter, endAngle);
+  const p2 = polarToCartesian(cx, cy, rInner, endAngle);
+  const p3 = polarToCartesian(cx, cy, rInner, startAngle);
+  return `M ${p0.x} ${p0.y} A ${rOuter} ${rOuter} 0 ${large} 1 ${p1.x} ${p1.y} `
+       + `L ${p2.x} ${p2.y} A ${rInner} ${rInner} 0 ${large} 0 ${p3.x} ${p3.y} Z`;
+}
+
+// "Total split" (#51) — the trend chart's paired counterpart: the SAME
+// breakdownSeries() call on the SAME bdDimension/bdMetric (no second
+// aggregation path, no per-day slicing this time), obeying the SAME legend
+// filter, drawn as a donut with a ranked list beside it.
+//
+// Why this beats a plain pie (stated in the handoff, kept here too): a pie's
+// only readable channel is wedge ANGLE, which is a famously weak channel for
+// comparing anything not adjacent — with up to fifteen buckets (#51's own
+// "sane at fifteen" constraint) several wedges become slivers no angle
+// judgement can separate. This panel keeps the at-a-glance ring (proportion,
+// still the fastest read for "is one bucket dominant") but hands the actual
+// PRECISION to a ranked list that reuses the page's own .barrow row
+// (barRows()) instead of inventing a second bar-chart implementation — the
+// same visual language as pipeline-kind/wait-bucket rows elsewhere on this page,
+// so the panel reads as finished rather than as a
+// bolted-on chart type. The donut's centre — dead space on a plain pie —
+// carries the grand total, a free extra figure a pie cannot show inside its
+// own hole. Degenerate cases: one bucket draws a full ring (see the
+// full-circle guard below — a single SVG arc command cannot express a closed
+// circle, since its start and end points would coincide); zero buckets (no
+// data yet, or everything currently hidden by the legend) shows the same
+// "no data" / "every value is hidden" wording renderRepoRollup() already
+// uses, not a silently blank donut.
+//
+// Hidden-bucket honesty (same rule the Trend stacked bar and
+// renderRepoRollup() both already follow, verified against both empirically
+// rather than assumed): `totals`/`grandTotal` below are computed from
+// breakdownSeries(rows, ...) exactly ONCE, over whatever `rows` the page-level
+// filter (render()'s own bdLegendPasses()) already produced — this function
+// never re-filters `rows` a SECOND time against BD_HIDDEN itself, it only
+// decides what to DRAW from the totals that call already returned. For a
+// multi-value dimension (role/model/stage) a row can survive the page filter
+// on the strength of one still-shown value while also carrying a hidden one
+// (e.g. a task dispatched to both coder and runner, with "coder" hidden) —
+// that hidden value's own share is still counted in `totals`/`grandTotal`
+// (breakdownSeries() has no notion of BD_HIDDEN at all), so it draws as a true
+// GAP in the ring — the angle cursor advances past it without a <path> — never
+// a rescale of the remaining wedges. For a single-value dimension (repo) the
+// page filter itself already drops every row a fully-hidden value would have
+// contributed, so there is nothing left for `totals` to carry for that key —
+// the ring legitimately covers less ground, the same way `renderRepoRollup()`'s
+// own tiles and Trend's own day-totals already do for that same dimension.
+// Neither case is this function rescaling anything on its own initiative.
+//
+// Per-segment addressability (#51 point 4, used by #54's hover isolation):
+// every wedge is its own <path> (never one flattened multi-colour shape) and
+// every list row is its own .barrow (barRows() already builds one row per
+// entry) — both already individually targetable by DOM node, and each wedge
+// additionally carries `dataset.bdKey` so bdSetHover() can match a ring
+// segment to its list row (and vice versa) without re-deriving one from
+// the other.
+function renderTotal(rows){
+  // Same Tasks-only restriction as the panel it is paired with (#45) — the two
+  // charts sit side by side and must describe the same population, or "trend"
+  // and "total" would silently disagree about what they are totalling.
+  rows = rows.filter(isTask);
+  const box = $("#ch-total"); box.innerHTML = "";
+  const dim = BD_DIMENSIONS.find(([v]) => v === bdDimension);
+  $("#ch-total-title").textContent = "Total by " + dim[1].toLowerCase();
+
+  const totals = breakdownSeries(rows, bdDimension, bdMetric);
+  if (!totals.length){
+    box.appendChild(el("div","empty","no data"));
+    containPanel("ch-total", box, TOTAL_PANEL_MAX_H, () => renderTotal(rows));
+    return;
+  }
+  const hiddenSet = BD_HIDDEN[bdDimension];
+  if (totals.every(b => hiddenSet.has(b.key))){
+    box.appendChild(el("div","empty",'every value is hidden — use "Show all" in the legend above'));
+    containPanel("ch-total", box, TOTAL_PANEL_MAX_H, () => renderTotal(rows));
+    return;
+  }
+
+  const metricLabel = bdMetricLabel(bdMetric, bdDimension);
+  const fmtV = bdValueFmt(bdMetric);
+  const grandTotal = totals.reduce((a,b) => a + b.value, 0);   // ALL buckets — see honesty note above
+
+  const wrap = el("div","total-wrap");
+
+  // --- the ring -----------------------------------------------------------
+  const S = 176, cx = S/2, cy = S/2, rOuter = 78, rInner = 46;
+  const TWO_PI = Math.PI * 2;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS,"svg");
+  svg.setAttribute("viewBox", `0 0 ${S} ${S}`);
+  svg.style.width = S + "px"; svg.style.height = S + "px";
+
+  let angle = -Math.PI / 2;   // 12 o'clock, sweeping clockwise
+  totals.forEach(b => {
+    const span = grandTotal ? (b.value / grandTotal) * TWO_PI : 0;
+    let end = angle + span;
+    const visible = b.value > 0 && !hiddenSet.has(b.key);
+    if (visible){
+      // Full-circle guard: a single SVG arc cannot draw a perfectly closed
+      // circle (start/end points would coincide, leaving the sweep flag
+      // ambiguous) — nudge the end angle a hair short so a lone bucket that
+      // accounts for the whole (unhidden) total still renders a complete-
+      // looking ring instead of a degenerate empty path.
+      const drawEnd = span >= TWO_PI - 1e-6 ? angle + TWO_PI - 1e-4 : end;
+      const path = document.createElementNS(svgNS,"path");
+      path.setAttribute("d", donutArcPath(cx, cy, rOuter, rInner, angle, drawEnd));
+      path.setAttribute("fill", b.color);
+      path.dataset.bdKey = b.key;
+      const pct = grandTotal ? Math.round(100 * b.value / grandTotal) : 0;
+      bindTip(path, `<b>${esc(b.label)}</b>: ${fmtV(b.value)} (${pct}%)`);
+      svg.appendChild(path);
+    }
+    angle = end;   // advance past a hidden bucket's share too — it stays a gap, never redistributed
   });
+
+  const donutWrap = el("div","total-donut");
+  donutWrap.appendChild(svg);
+  const center = el("div","total-center");
+  center.appendChild(el("div","v", fmtV(grandTotal)));
+  center.appendChild(el("div","k", metricLabel));
+  donutWrap.appendChild(center);
+  wrap.appendChild(donutWrap);
+
+  // --- the ranked list ------------------------------------------------------
+  // Same bucket order breakdownSeries() already returned (bdSortKeys()) — the
+  // SAME order the legend strip and the Trend chart's own stacking use, so a
+  // given key sits in the same relative position and colour everywhere on the
+  // page; barRows() itself still scales each row's bar to the group's own max
+  // value, so the ranking a "ranked list" promises is still visually obvious
+  // even though the rows are not literally re-sorted by magnitude.
+  const listBox = el("div","total-list");
+  const listRows = totals
+    .filter(b => b.value > 0 && !hiddenSet.has(b.key))   // hidden bucket: no row, same as renderRepoRollup()'s tiles
+    .map(b => {
+      const pct = grandTotal ? Math.round(100 * b.value / grandTotal) : 0;
+      // #54: same bdKey the paired donut wedge carries (`path.dataset.bdKey`
+      // just above) — lets hovering either isolate both, and the legend chip
+      // besides.
+      return { label: `${b.label} (${pct}%)`, value: b.value, color: b.color, key: b.key,
+        tip: `<b>${esc(b.label)}</b>: ${fmtV(b.value)} (${pct}% of ${fmtV(grandTotal)} total)` };
+    });
+  barRows(listBox, listRows, {fmt: fmtV});
+  wrap.appendChild(listBox);
+
+  box.appendChild(wrap);
+  containPanel("ch-total", box, TOTAL_PANEL_MAX_H, () => renderTotal(rows));
+}
+
+// "By repository" / "By model" / "By role" (#38, replaces the #10 D6 tile grid) —
+// a shared-scale small-multiples chart driven by the #36 control bar
+// (bdDimension/bdMetric): one miniature per dimension value, all sharing one y-axis
+// maximum so a repo with 15 tasks is never drawn to look like one with 163 (#38's own
+// rationale — per-panel autoscaling is exactly the "click and remember" problem this
+// removes).
+//
+// Reuses breakdownSeries() twice rather than building a second engine (#38's own
+// constraint: consume the #36 engine, don't duplicate it): once over the whole
+// filtered row set for each bucket's headline value/share/coverage, and once per
+// closing day (breakdownSeries() called on that day's own row slice) to build the
+// per-bucket day series the miniatures draw — no aggregation logic is reimplemented
+// here, only day-slicing plus formatting/layout.
+function bdValueLabel(metric, dimension, value){
+  if (metric === "tokens") return fmtTokens(value) + " tokens";
+  if (metric === "time") return fmtDur(value);
+  // "visit" (#49): stage's own "tasks" metric counts tasks that PASSED THROUGH a
+  // stage, not tasks outright (bdMetricLabel()'s "Stage visits") — neither "task"
+  // (repo's exclusive unit) nor "dispatch" (model/role's unit) says that honestly.
+  const noun = dimension === "repo" ? "task" : dimension === "stage" ? "visit" : "dispatch";
+  return value + " " + (value === 1 ? noun : noun + "s");
+}
+function renderRepoRollup(rows){
+  const dim = BD_DIMENSIONS.find(([v]) => v === bdDimension);
+  $("#repo-rollup-title").textContent = "By " + dim[1].toLowerCase();
+
+  const totals = breakdownSeries(rows, bdDimension, bdMetric);
   const box = $("#repo-rollup"); box.innerHTML = "";
-  const keys = Object.keys(byRepo).sort();
-  if (!keys.length){ box.appendChild(el("div","empty","no data")); return; }
+  if (!totals.length){ box.appendChild(el("div","empty","no data")); return; }
+  // Legend filter (#53, was #39): a hidden bucket's tile is skipped below, but
+  // `totals`/`grandTotal` stay computed over EVERY bucket still present in
+  // `rows` — the visible tiles' own share%/coverage figures must never be
+  // recomputed against a shrunken denominator just because a sibling bucket is
+  // hidden (that would be exactly the "rescale" #39 already forbade, one level
+  // up from the trend chart's stacked bars).
+  if (totals.every(b => BD_HIDDEN[bdDimension].has(b.key))){
+    box.appendChild(el("div","empty",'every value is hidden — use "Show all" in the legend above'));
+    return;
+  }
+
+  const metricLabel = bdMetricLabel(bdMetric, bdDimension);
+  const grandTotal = totals.reduce((a,b) => a + b.value, 0);
+
+  // Per-bucket day series: slice the filtered rows by closing day, then hand each
+  // day's slice back through breakdownSeries() so every miniature's shape is exactly
+  // the shared engine's own per-day bucket value — never a second aggregation.
+  const byDay = {};
+  rows.forEach(r => {
+    const d = dayOf(r.timing && r.timing.closed);
+    if (!d) return;
+    (byDay[d] = byDay[d] || []).push(r);
+  });
+  const days = Object.keys(byDay).sort();
+  const seriesByKey = new Map(totals.map(b => [b.key, days.map(() => 0)]));
+  days.forEach((d, i) => {
+    breakdownSeries(byDay[d], bdDimension, bdMetric).forEach(b => {
+      const arr = seriesByKey.get(b.key);
+      if (arr) arr[i] = b.value;
+    });
+  });
+  const sharedMax = Math.max(1, ...totals.map(b => Math.max(0, ...(seriesByKey.get(b.key) || [0]))));
+
+  // Repo link base (repo dimension only — model/role keys are not repos and never
+  // get a guessed link): first filtered row's own repo.web_url per slug, never a
+  // hardcoded base (`AGENTS.md` Part 2 §1).
+  const urlBySlug = new Map();
+  if (bdDimension === "repo") rows.forEach(r => {
+    const k = repoSlug(r);
+    if (!urlBySlug.has(k)) urlBySlug.set(k, repoUrl(r));
+  });
+
   const grid = el("div"); grid.style.display="grid";
   grid.style.gridTemplateColumns="repeat(auto-fit,minmax(230px,1fr))"; grid.style.gap="12px";
-  keys.forEach(k => {
-    const b = byRepo[k];
+  totals.forEach(b => {
+    if (BD_HIDDEN[bdDimension].has(b.key)) return;   // legend filter (#53, was #39) — tile skipped, not dimmed
+    const series = seriesByKey.get(b.key) || [];
+    const share = grandTotal ? Math.round(100 * b.value / grandTotal) : 0;
     const c = el("div","tile");
-    c.style.borderLeft = "3px solid " + repoColor(k);
+    c.style.borderLeft = "3px solid " + b.color;
     const head = el("div","k");
-    head.appendChild(linkOrText(b.url, null, repoShort(k)));
+    const url = bdDimension === "repo" ? urlBySlug.get(b.key) : "";
+    head.appendChild(linkOrText(url, null, b.label));
     c.appendChild(head);
-    c.appendChild(el("div","v", b.tasks + (b.tasks === 1 ? " task" : " tasks")));
+    c.appendChild(el("div","v", bdValueLabel(bdMetric, bdDimension, b.value)));
     const sub = el("div","sub");
-    sub.textContent = `${b.tokKnown ? fmtTokens(b.tokens) + " tok · " : ""}`
-      + `execution ${b.execN ? fmtDur(b.exec) : "—"}`;
+    sub.textContent = `${metricLabel} · ${share}% of filtered total`;
     c.appendChild(sub);
-    bindTip(c, `<b>${esc(k)}</b><br>tasks: ${b.tasks}`
-      + `<br>tokens: ${b.tokKnown ? fmtTokens(b.tokens) : "no data"}`
-      + `<br>execution: ${b.execN ? fmtDur(b.exec) : "no data"}`
-      + ` (${b.execN} of ${b.tasks} reports)`
-      + `<br>avg per task: ${b.execN ? fmtDur(b.exec / b.execN) : "—"}`);
+    c.appendChild(bdMiniChart(series, sharedMax, b.color));
+    // Coverage honesty (index.html:1140-1143 pre-#38): only stated when the figure
+    // does not already cover everything — the "tasks" metric never has a gap.
+    // Denominator noun follows the #36 honesty rule (same split bdValueLabel already
+    // uses): the repo dimension counts reports, but model/role count dispatches
+    // (breakdownSeries()'s covered/total increment per-dispatch there, not per-report)
+    // — a hardcoded "reports" would mislabel the unit for model/role. Stage (#49)
+    // falls into this same "dispatches" branch on purpose: its "tasks"/"time"
+    // metrics only ever bump a bucket when the data is already present (never a gap,
+    // same as "tasks" everywhere else), so the ONLY stage metric that can ever show
+    // this coverage line is "tokens" — and that one IS dispatch-counted, exactly
+    // like model/role's own tokens metric.
+    const covNoun = bdDimension === "repo" ? (b.total === 1 ? "report" : "reports") : (b.total === 1 ? "dispatch" : "dispatches");
+    const coverage = b.covered < b.total ? `<br>covers ${b.covered} of ${b.total} ${covNoun}` : "";
+    bindTip(c, `<b>${esc(b.label)}</b><br>${esc(metricLabel)}: ${esc(bdValueLabel(bdMetric, bdDimension, b.value))}`
+      + `<br>share: ${share}% of filtered total` + coverage);
     grid.appendChild(c);
   });
   box.appendChild(grid);
+}
+
+// Hand-written SVG mini bar chart (no library, no external resource) for one
+// bucket's day series. `max` is the shared y-axis maximum computed once across ALL
+// buckets by the caller — never recomputed per panel — so panel heights stay
+// comparable by eye across the whole small-multiples grid.
+function bdMiniChart(values, max, color){
+  const svgNS = "http://www.w3.org/2000/svg";
+  const H = 40, W = 200, pad = 1;
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.style.height = H + "px"; svg.style.marginTop = "6px";
+  if (!values.length) return svg;   // no closing-day data yet: an empty, not a guessed, chart
+  const n = values.length;
+  const slot = (W - pad*2) / n;
+  const bw = Math.max(1, slot - 1);
+  values.forEach((v, i) => {
+    const h = (H - pad*2) * v / max;
+    const x = pad + i*slot;
+    const y = H - pad - Math.max(0, h);
+    const rect = document.createElementNS(svgNS, "rect");
+    rect.setAttribute("x", x); rect.setAttribute("y", y);
+    rect.setAttribute("width", bw); rect.setAttribute("height", Math.max(0, h));
+    rect.setAttribute("fill", color);
+    svg.appendChild(rect);
+  });
+  return svg;
 }
 
 function renderIssueRollup(rows){
@@ -1159,7 +2617,11 @@ function renderIssueRollup(rows){
   });
   const box = $("#issue-rollup"); box.innerHTML = "";
   const keys = Object.keys(byIssue).sort(cmpIssueKey);
-  if (!keys.length){ box.appendChild(el("div","empty","no data")); return; }
+  if (!keys.length){
+    box.appendChild(el("div","empty","no data"));
+    containPanel("issue-rollup", box, ISSUE_ROLLUP_PANEL_MAX_H, () => renderIssueRollup(rows));
+    return;
+  }
   const grid = el("div"); grid.style.display="grid";
   grid.style.gridTemplateColumns="repeat(auto-fit,minmax(220px,1fr))"; grid.style.gap="12px";
   keys.forEach(k => {
@@ -1185,14 +2647,273 @@ function renderIssueRollup(rows){
     grid.appendChild(c);
   });
   box.appendChild(grid);
+  containPanel("issue-rollup", box, ISSUE_ROLLUP_PANEL_MAX_H, () => renderIssueRollup(rows));
+}
+
+// --------------------------------------------------------- Tasks table (#42) --
+// Dense, sortable table grouped by Issue (issueKey() — repo-qualified, #10 D3,
+// same as Issue rollups above), with a per-row expansion that reuses
+// taskCard() unchanged for "today's card content in full" (#42's own "Done
+// when"). Containment goes through the shared #41 containPanel() helper —
+// the same mechanic as Trend/Issue rollups, not a second one.
+const TASKLIST_PANEL_MAX_H = 480;
+
+// Column definitions for the dense row AND the sortable header row (one
+// source for both, so they can never drift apart). `value` is absent for a
+// non-sortable column (repo/route: repo is already the group's own key, and
+// route has no single scalar worth sorting on). Every sortable value getter
+// may return null (an honest gap — median/median-free, no report is ever
+// counted as 0) and taskComparator() below always sorts null last regardless
+// of direction.
+const TASK_COLUMNS = [
+  {key:"task",      label:"Task",       sortable:true,  value:r => r.task},
+  {key:"repo",      label:"Repo",       sortable:false},
+  {key:"route",     label:"Route",      sortable:false},
+  {key:"exec",      label:"Execution",  sortable:true,  value:executionSeconds},
+  {key:"wait",      label:"Waited",     sortable:true,  value:waitSeconds},
+  {key:"tokens",    label:"Tokens",     sortable:true,  value:taskTokens},
+  {key:"pipelines", label:"Pipelines",  sortable:true,  value:r => { const p = pipeSummary(r); return p.all ? p.ok / p.all : null; }},
+  {key:"problems",  label:"Problems",   sortable:true,  value:r => reviewProblemsOf(r) + qaProblemsOf(r)},
+];
+// Sort decision (#42's own "made once, stated in the UI"): sorting reorders
+// rows WITHIN each Issue group only — groups themselves always stay in
+// cmpIssueKey order (repo, then Issue iid), exactly like Issue rollups above,
+// so the grouped structure never reshuffles under a column click. Stated in
+// the UI via the hint line next to the section header (index.html markup).
+let taskSortKey = "task";
+let taskSortDir = "desc";
+// Two Sets of durable, in-memory-only UI state (#41's own precedent): which
+// Issue groups are collapsed, and which rows are expanded. Both survive a
+// re-render triggered by the top filter bar or a re-sort — losing either on
+// every click would make the table fight the user.
+const TASK_GROUP_COLLAPSED = new Set();
+const TASK_ROW_EXPANDED = new Set();
+
+// Sum of dispatch tokens for one report, or null when none of its dispatches
+// carry a known token count (an honest gap, never counted as 0 — same rule
+// renderTiles()/breakdownSeries() already follow).
+function taskTokens(r){
+  let sum = 0, known = false;
+  (r.dispatches||[]).forEach(d => { if (d.tokens != null){ sum += d.tokens; known = true; } });
+  return known ? sum : null;
+}
+// {ok, all} pipeline counts for one report — the same shape renderIssueRollup()
+// already accumulates per group, just per task here.
+function pipeSummary(r){
+  let ok = 0, all = 0;
+  (r.pipelines||[]).forEach(p => { all++; if (p.status === "success") ok++; });
+  return {ok, all};
+}
+// Stable per-report identity for the expansion Set: task iids are per-project
+// (#10 D3), so the key is repo-qualified exactly like issueKey().
+const rowKey = r => repoSlug(r) + ":" + r.task;
+
+// Compact, single-line stand-in for the route badges (kept in full inside the
+// row's expansion, taskCard() — nothing disappears, #42's "Done when"): one
+// coloured dot per stage, in order, with the full route as a tooltip.
+function routeDots(route){
+  const wrap = el("span","routedots");
+  (route||[]).forEach(s => {
+    const d = el("span","dot"); d.style.background = stageColor(s);
+    wrap.appendChild(d);
+  });
+  bindTip(wrap, (route && route.length) ? route.map(esc).join(" → ") : "—");
+  return wrap;
+}
+
+function taskComparator(){
+  const col = TASK_COLUMNS.find(c => c.key === taskSortKey && c.sortable) || TASK_COLUMNS[0];
+  const dir = taskSortDir === "asc" ? 1 : -1;
+  return (a, b) => {
+    const va = col.value(a), vb = col.value(b);
+    if (va == null && vb == null) return 0;
+    if (va == null) return 1;      // nulls always sort last, whichever direction
+    if (vb == null) return -1;
+    if (va < vb) return -1 * dir;
+    if (va > vb) return 1 * dir;
+    return 0;
+  };
+}
+
+function taskHeadRow(){
+  const head = el("div","tt-head"); head.setAttribute("role","row");
+  head.appendChild(el("div","tt-cell"));   // caret column: no header label
+  TASK_COLUMNS.forEach(col => {
+    const cell = el("div","tt-cell"); cell.setAttribute("role","columnheader");
+    if (!col.sortable){
+      cell.textContent = col.label;
+      head.appendChild(cell);
+      return;
+    }
+    const active = taskSortKey === col.key;
+    const btn = el("button", "tt-h" + (active ? " sorted" : ""));
+    btn.type = "button";
+    btn.appendChild(document.createTextNode(col.label));
+    btn.appendChild(el("span","arr", active ? (taskSortDir === "asc" ? "▲" : "▼") : "↕"));
+    btn.setAttribute("aria-sort", active ? (taskSortDir === "asc" ? "ascending" : "descending") : "none");
+    btn.addEventListener("click", () => {
+      if (taskSortKey === col.key) taskSortDir = taskSortDir === "asc" ? "desc" : "asc";
+      else { taskSortKey = col.key; taskSortDir = "desc"; }
+      renderTasks(CUR);
+    });
+    cell.appendChild(btn);
+    head.appendChild(cell);
+  });
+  return head;
+}
+
+// One dense row plus its (lazily built) expansion, as a fragment so the
+// group body can append both as siblings with no extra wrapper element —
+// the expansion is a full-width block below the row's own grid line, not a
+// grid cell.
+function taskRowNode(r){
+  const key = rowKey(r);
+  const row = el("div","tt-row"); row.setAttribute("role","row");
+
+  const caretCell = el("div","tt-cell tt-caret-cell"); caretCell.setAttribute("role","cell");
+  const caretBtn = el("button","tt-caret","▸");
+  caretBtn.type = "button";
+  caretBtn.setAttribute("aria-expanded","false");
+  caretBtn.setAttribute("aria-label","Expand task details");
+  caretCell.appendChild(caretBtn);
+  row.appendChild(caretCell);
+
+  const taskCell = el("div","tt-cell"); taskCell.dataset.label = "Task"; taskCell.setAttribute("role","cell");
+  taskCell.appendChild(linkOrText(issueUrl(r, r.task), null, "#" + r.task));
+  row.appendChild(taskCell);
+
+  const repoCell = el("div","tt-cell"); repoCell.dataset.label = "Repo"; repoCell.setAttribute("role","cell");
+  const slug = repoSlug(r);
+  const rc = linkOrText(repoUrl(r), "chip repo", repoShort(slug));
+  const rdot = el("span","dot"); rdot.style.background = repoColor(slug);
+  rc.insertBefore(rdot, rc.firstChild);
+  bindTip(rc, esc(slug));   // full slug on hover — a long one still clips in the dense column
+  repoCell.appendChild(rc);
+  row.appendChild(repoCell);
+
+  const routeCell = el("div","tt-cell"); routeCell.dataset.label = "Route"; routeCell.setAttribute("role","cell");
+  routeCell.appendChild(routeDots(r.route));
+  row.appendChild(routeCell);
+
+  const execCell = el("div","tt-cell"); execCell.dataset.label = "Execution"; execCell.setAttribute("role","cell");
+  execCell.textContent = fmtDur(executionSeconds(r));
+  row.appendChild(execCell);
+
+  // fmtDurDays, not fmtDur: waited time routinely runs into multi-day spans
+  // (backlog dominates, per the removed panel's own coverage note) the same
+  // way the "queued" meta-line figure below already does.
+  const waitCell = el("div","tt-cell"); waitCell.dataset.label = "Waited"; waitCell.setAttribute("role","cell");
+  waitCell.textContent = fmtDurDays(waitSeconds(r));
+  row.appendChild(waitCell);
+
+  const tokCell = el("div","tt-cell"); tokCell.dataset.label = "Tokens"; tokCell.setAttribute("role","cell");
+  tokCell.textContent = fmtTokens(taskTokens(r));
+  row.appendChild(tokCell);
+
+  const pipeCell = el("div","tt-cell"); pipeCell.dataset.label = "Pipelines"; pipeCell.setAttribute("role","cell");
+  const pipe = pipeSummary(r);
+  pipeCell.textContent = pipe.all ? `${pipe.ok}/${pipe.all}` : "—";
+  row.appendChild(pipeCell);
+
+  const probCell = el("div","tt-cell"); probCell.dataset.label = "Problems"; probCell.setAttribute("role","cell");
+  const rp = reviewProblemsOf(r), qp = qaProblemsOf(r), totalP = rp + qp;
+  probCell.textContent = totalP ? String(totalP) : "—";
+  if (totalP) bindTip(probCell, `review: ${rp} · qa: ${qp}`);
+  row.appendChild(probCell);
+
+  // Expansion — built lazily (only on first expand, never for a row that stays
+  // collapsed) so opening a handful of rows out of hundreds stays cheap; the
+  // content itself is exactly taskCard(r), unchanged bar the #42 stage-bar fix.
+  const detail = el("div","tt-detail");
+  detail.hidden = true;
+  let built = false;
+  const applyState = expanded => {
+    caretBtn.textContent = expanded ? "▾" : "▸";
+    caretBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+    caretBtn.setAttribute("aria-label", expanded ? "Collapse task details" : "Expand task details");
+    detail.hidden = !expanded;
+  };
+  caretBtn.addEventListener("click", () => {
+    const expanding = detail.hidden;
+    if (expanding){
+      if (!built){ detail.appendChild(taskCard(r)); built = true; }
+      TASK_ROW_EXPANDED.add(key);
+    } else {
+      TASK_ROW_EXPANDED.delete(key);
+    }
+    applyState(expanding);
+  });
+  if (TASK_ROW_EXPANDED.has(key)){
+    detail.appendChild(taskCard(r)); built = true;
+    applyState(true);
+  }
+
+  const frag = document.createDocumentFragment();
+  frag.appendChild(row);
+  frag.appendChild(detail);
+  return frag;
+}
+
+// One Issue group: a native <details> (free collapse/expand, same pattern as
+// reworkBlock()'s roundsDetails() elsewhere on this page) whose <summary>
+// carries the group's own roll-up (task count, tokens, pipelines). Collapse
+// state is read from, and written back to, TASK_GROUP_COLLAPSED — a native
+// `toggle` event needs no re-render, the browser already redraws the DOM.
+function taskGroupNode(key, items){
+  const [slug, iid] = splitIssueKey(key);
+  const det = el("details","taskgroup");
+  det.open = !TASK_GROUP_COLLAPSED.has(key);
+  det.addEventListener("toggle", () => {
+    if (det.open) TASK_GROUP_COLLAPSED.delete(key); else TASK_GROUP_COLLAPSED.add(key);
+  });
+
+  const sum = el("summary");
+  sum.appendChild(el("span","caret","▶"));
+  const lab = el("span","grouplabel");
+  lab.appendChild(document.createTextNode(repoShort(slug) + " · "));
+  lab.appendChild(iid === "none"
+    ? el("span", null, "no Issue — standalone chore tasks")
+    : linkOrText(issueUrl(items[0], iid), null, "Issue #" + iid));
+  sum.appendChild(lab);
+
+  let tokens = 0, tokKnown = false, pOk = 0, pAll = 0;
+  items.forEach(r => {
+    (r.dispatches||[]).forEach(d => { if (d.tokens != null){ tokens += d.tokens; tokKnown = true; } });
+    (r.pipelines||[]).forEach(p => { pAll++; if (p.status === "success") pOk++; });
+  });
+  const rollText = `${items.length} ${items.length === 1 ? "task" : "tasks"}`
+    + (tokKnown ? ` · ${fmtTokens(tokens)} tok` : "")
+    + (pAll ? ` · ${pOk}/${pAll} pipelines` : "");
+  sum.appendChild(el("span","grouproll", rollText));
+  det.appendChild(sum);
+
+  const body = el("div","taskgroup-body");
+  const sorted = [...items].sort(taskComparator());
+  sorted.forEach(r => body.appendChild(taskRowNode(r)));
+  det.appendChild(body);
+
+  return det;
 }
 
 function renderTasks(rows){
   const box = $("#tasklist"); box.innerHTML = "";
-  if (!rows.length){ box.appendChild(el("div","empty","No tasks match the current filter.")); return; }
-  // newest first
-  const sorted = [...rows].sort((a,b)=> String((b.timing||{}).closed||"").localeCompare(String((a.timing||{}).closed||"")));
-  sorted.forEach(r => box.appendChild(taskCard(r)));
+  if (!rows.length){
+    box.appendChild(el("div","empty","No tasks match the current filter."));
+    containPanel("tasklist", box, TASKLIST_PANEL_MAX_H, () => renderTasks(rows));
+    return;
+  }
+
+  box.appendChild(taskHeadRow());
+
+  const byIssue = new Map();
+  rows.forEach(r => {
+    const k = issueKey(r);
+    if (!byIssue.has(k)) byIssue.set(k, []);
+    byIssue.get(k).push(r);
+  });
+  [...byIssue.keys()].sort(cmpIssueKey).forEach(k => box.appendChild(taskGroupNode(k, byIssue.get(k))));
+
+  containPanel("tasklist", box, TASKLIST_PANEL_MAX_H, () => renderTasks(rows));
 }
 
 function taskCard(r){
@@ -1221,11 +2942,20 @@ function taskCard(r){
   hd.appendChild(route);
   card.appendChild(hd);
 
-  // stage time bar — execution stages only. "backlog" is queue wait, not
-  // execution time, so it is excluded here (#150) and surfaced separately in
-  // the meta line below (`queued`) instead of being folded into this bar.
+  // stage time bar — EXECUTION_STAGES only (#42, carried in from #35's own
+  // defect class): the same allowlist executionSeconds() already uses, never
+  // an exclusion list — an exclusion list is exactly how
+  // #35's original defect got in (`s !== "backlog"` here silently kept
+  // counting ready/awaiting-answer/closed as execution work even after #35
+  // fixed the "execution" figure itself, contradicting it). The bar's total
+  // therefore always reconciles with the "execution" meta line below; queue
+  // time (NON_EXECUTION_STAGES) is never folded into it — it gets its own
+  // "waited" meta line below (#55 rework), reading waitSeconds() directly so
+  // it reconciles with the Waited column exactly the way this bar and
+  // "execution" reconcile with the Execution column; "queued (backlog)" is a
+  // named subset next to it, never a second total for the same figure.
   const ss = (r.timing||{}).stage_seconds || {};
-  const stages = Object.entries(ss).filter(([s]) => s !== "backlog");
+  const stages = Object.entries(ss).filter(([s]) => EXECUTION_STAGES.includes(s));
   const total = stages.reduce((a,[,v])=>a+v,0);
   if (total > 0){
     const bar = el("div","stagebar");
@@ -1283,10 +3013,21 @@ function taskCard(r){
   // when the report has no stage_seconds at all.
   const exec = executionSeconds(r);
   if (exec != null) add("execution", fmtDur(exec));
-  // Queue wait, shown as its own item — distinct from the execution stage bar
-  // above (#150). Older reports may lack the "backlog" key entirely; then this
-  // is simply omitted, same as the other optional fields below.
-  if (ss.backlog != null) add("queued", fmtDurDays(ss.backlog));
+  // Waited time (#55 rework — a Blocker on MR !53's own review): the row's
+  // reconciliation point for the Waited column, the same role this "execution"
+  // line already plays for the Execution column. Reads waitSeconds() directly —
+  // the identical NON_EXECUTION_STAGES sum the column itself uses — so the two
+  // can never visually disagree the way "queued" (backlog alone) did against a
+  // multi-stage wait total.
+  const wait = waitSeconds(r);
+  if (wait != null) add("waited", fmtDurDays(wait));
+  // Backlog alone, kept as its own line because it is routinely the dominant
+  // share of "waited" and worth seeing on its own — but relabelled "queued
+  // (backlog)" so it reads as one named stage among several, never as a second,
+  // competing total for the same "waited" figure the line above already gives
+  // in full. Older reports may lack the "backlog" key entirely; then this is
+  // simply omitted, same as the other optional fields below.
+  if (ss.backlog != null) add("queued (backlog)", fmtDurDays(ss.backlog));
   add("commits", (c.commits!=null?c.commits:"—"));
   add("code", `+${fmtNum(c.loc_added||0)} / −${fmtNum(c.loc_removed||0)}`);
   if (c.tests_added) add("tests", "+"+c.tests_added);
