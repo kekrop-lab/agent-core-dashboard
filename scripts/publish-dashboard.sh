@@ -75,7 +75,7 @@ PUBLIC_WEB_URL="https://${PUBLIC_HOST}/${PUBLIC_PATH}"
 # This is the single source of the allowlist: the CI `lint` job's allowlist-drift oracle
 # (.gitlab-ci.yml) parses this exact line rather than carrying a second copy — never
 # duplicate the list there.
-ALLOWLIST="README.md LICENSE build.py ci/check_data.py index.html .gitlab-ci.yml .gitignore scripts/publish-dashboard.sh"
+ALLOWLIST="README.md LICENSE build.py ci/check_data.py index.html assets/favicon.png .gitattributes .gitlab-ci.yml .gitignore scripts/publish-dashboard.sh"
 
 # Only ever asked to run for a real release tag; guard again here so a stray
 # invocation is a clean no-op rather than a confusing failure.

@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kekrop — Task Report Dashboard</title>
 <!--
+  favicon: assets/favicon.png, base64-inlined below (Task #105). See README.md
+  "Favicon" for how this data URI is derived from that committed master.
+-->
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAABgFBMVEXt7dledJRekbm1z+F0ocQAD3Srra8jX3xj333C091Mb5Kxu8pVVVUlkZIflmI7fLA7XYJqlrbU1L+2yMiKqb4/WngoT37QuaIzZplyn8IlTIBekLlAcJ1CZX8adMACR48CWacFU5kDYbFS2Gr8/f0tt1cAAABFymceqU8irFI5w1xb4W4PZpHY5O0xp3FLh7kxgcQAO3xk53Qnl24YS30Xd484tWvi6/Eul4kAPoYjiIwYeHU9xmERaHhFuIcjinM4pYvO3Ocbh2wJWHxByl5Rx4gsZZlplLdDungATqArfMEdg4iGq8Zo5YIoa6QudbGvx9gkWI1DisRQibf///pvmbhj24dE0V4dc7cgTH5Je6Y/f79/f39VqqpYd5Sbuc5b1YVrmbhVVaoA//89sYE/P39MibkhTIAcSnpLaYmlvc0kUoE+grl6ob15o8MtWIYAAP8wV4VBrJUjTX0AVVUAf3/P19MdTYFZibBgjrQ/f39pg5Zy9XuYpq8zZmY6Y4tdr//FAAAAgHRSTlMLMJH/UgIR3f//bBID///XeGgMDv9MqQsF/6n//1j+/v7+/v///wD///////////z//v///v/////+//////////////////////3////++//8/7AETv///P//BAIDS///bQMB/wTa/tdN/9L0//+sAZj/1AMCE9xv/wQz/xsFhJ+Fd/sAAA50SURBVHjavZuHY9s2FsaZ0XRdr+3tDUG0SFuiKEcUJVHbkuzY8V5pYmc4zR7NbDqu7fVfv4dFAhRIUU6T58TVAN774XuDtFMZlmwHx/DNOH92/37lN7a9yv39s+e/A/fHd5SQhvzkBiAc7lf2FsEuw9cp7HLarqeV/fMGDaMFuP7GMm7f3yNOrubfgV3dBri9+z/8wXpxXQcAXF9CeBo8l4M/v70BBDDcPy+LEAKcsS7sQ3ga/J0Z8b29uHf2F+vrOMCxdVih4U/hdVaGy4uVQ+tYBTi2bj9dvJp/y8PnMq66uli5LQgMEX/vcv4dah9HuLz3pfW3COC/p4r/FsVCCG5DWA5wwzp8etrz505XC0AAdXCDAVx/82nlNOcXrRU+mFGDyi/WdQpww9pfnA2fhHP8VrPZIvE/GzRbvpOfESKXX9w/+JoAQAL2EuLLHrl/8h+/NeidbG5Wqz8vE4Dln6vVzSsny4OWLyAklkQqICBlYNx588fKdk7SNGWQkb+twTKErlZLpZJZ7VGAqglP4KXNTYDI5zKO0Xxuu3LhzR3j2PqBJYC/morS6l2B6CWTRAwBelX+1CQUJ6/W5cpQJ7EKkF/8wTo2Xnz6NJ+JN+c04ewQBgKZFIEA5AhASRi8DkIsN50EhJjLfMV4YViHi9nCD65UqySuyU0C4IpQESjDlYGTKRGLh1CE+1cjhUS55ePh86+uhMqXTP4tAigpRnKRgKAkOJ/7z75lfDc1A/B+k4aPxWEAuVyvNGEUgSRimuvKd8bh9tRl/jIRXzWqNgeosuybJXVFddmf3giHxtn8lDV4sDkRntY7xBswAJN2ZSm+qLo5wFMq4epZYz+fHh+OHw9eqprLPRg7jiOGIkzFnm1Wq3GGqSLk943P86nZb8WPD9F7TT+vjif6X7/Zo00iS1HdbKUDfG6kl8Bgs6Qe3uy1HCVuThq/OafVM2OpqA5SA2ynA7z6WXVmDnycrin2B6aqWfVVOsBWav2flOTCHyQ0VmswkJR2mqayy38LAImAhdcXDLRpT37uDEKE0kl6GW4ZU8aQLxzZKY56JXM1tq0nCKa0QTIA7jU5AXXVDHOvqYKeafbi25ty/OYynhUA96rVkKAUtjNuLZvLUiU4YLlc3RQKOOstP5yfpTB+LEVy/yQBDKCUq03ECHqOCG9XlcbC7OyuadZZfDK0mwKux+KvNamv2QBarJXYLofpt+asxjsbr6oAd6t1L0o7dhg129WaBcC5wkuoOZlVpRxBgbsA8JXt0m2mjVErdtgmL8crfnYAvBw2clh8To+JYvOrLNwTw71X3Sah3fFYADioqQI0w4GgLUQ9QFOaZb4oKRWIiB+GdsdFl6WgtOqqnedvRiOxmRXA/yiKP6ABER8Hdx0kFrnFopfD8J0AFAsek4lvyfsOxnQnHkS+PvKzAeDlaE8PS3VktiQRSVCMvQID4AoQwW1I0XrVtFfrgwHc7WE38qZJgg5ASoDN862ZhZ+57noOD113iPE6eczg75bIKsdmWSePsZ2WBA2AcyIVwFoY36zH8clzzJWOdtNuw3W6ZX1NnuZgJ850gLVmdCkTg4iYi2f4ZRB3wgVsRpfGJpoK4MQLwFmOijGzrcspxKuRT2caAJIE8CM1784Wn0yEenQGP1mCvOEkCkAPjWgB2DPGh07y2blp2aFBogRxAKkCmHy0nu2kHzFQLr+VQ0gnAeatEHnhEqylAkgzgM48loD1hPCVnfLcXHmngvRvU/FWsVqHsVkQB/BjI4D6cLUB0MrOHLdzWxMpwuEUpK0cSRC7RcobylY84BmwWQvSPCYkYKsxF9m2xIgwhqxgEZZKgCMJBspxnBiArRGgpRUAl6X4c+VoHuGNRmNnBUUjtLWmFLeagxiAb475Mjr3qACr2g5AG3OKbQhKdIsC5cU10+YS3NXnQAVATdPmGSDHXqMVob+TwXMxE5dphzxpzD2jQGidOPSZGLacXD0A3OLZpg1GMoBzyCVP9QJU4gC8FcQbRBFIC5XA5fVgU+PDSQsAieKLYAjRRo7xRgDfxAGecYBnTIFLDIBqSusJWoL7VmaRCgAlwBeRKz/VL6EF4iUQFgHaYQAVPm/oIVprmEwF4dxfSwAAXL6GMcO9ZtJFMFEB2hyNRkP8xAeTDJwgTFC4KaKqAK5QiRWuzYsxcw3AObeoAI2l0G2L9gEvB+bdZVNiEgDb0RIMPSCkmKELGFh5bifkpgd3wB8OjyfXdQzgq1AkAAB2ezXpMpgwB+gUaJSjscD6oIVYPdqixWQAEQKvOWax02E1SMapZ6pqKQLg+CRE1BEVBgD+icQlgRzc9MhUaZkdTuCs4XBsCADwCHMHAMCgTlG4E2NteLgWSQSNLcReZGOwPHeEMDd2DnDH3LM24O+GAHxpC1aQBWOSM4xXYek6whoC+hrC4dWQjH7q4RKLXy5vRQC+yKRjk/PZdocKzI0AhEsBwOYA5Dl5yFkn4pM5hdDRY3o/cMQufhj9OMcBzuFcBED8sLn2FbVxIkCTKABfY9I2SJSv3ticQ3hlhV57qSIbIn7jGYoAmB/yfOBy8yOvK3EAYuM63zhOBkBxw5UlEV/OgABYIw/FTskPACAZoAgIxRAgQQEQG+HtI/lf5y/d4iXZWCovlTekXelKIkUBjwCACYBiggJo5ZuP5/RG459TFqcqiXAsBcwEQFGzMcx1YvylLYT1CiDpewJAhwLwIhxrAKD/lxLjk+jl8jbCegBRg/WoCFWAllAAftECX3V44KOJ+I3E+Eua+LQNIafkRThRcTweF6U2JADRk/UQgALrAGITWD3+0lJcfwZQpAA0p9RMPwHAVwHcccfux93dSg5P/pzDcWLUh8HiIkYyAYCVFAjEAj048kAxN6bnSnL4cnmpcQtNKEbc2J4AKBSKsdKWFcACYEwOjtZt1g9TBWiQ8PCnsaGJD5ns2OSSAlJIJaZLAc06BaAHRw60REdpA4Qb+t4jtlT+u6bZkVPnR0bwWyXmvZ4EAEuK0RLaBsWhAnCkLf4ysx3t0Bra1B0i7grR8fQAXKRCgSF76mJ4RTeCePgy3InrAMi5PcSaoEBNruwYAKtTsmadbGl3AF7OAeIzaOeSlIBUAJKBQqdNvA07UIEUwGfXI/KNA4RXNICka4CZvF+HR30UzVDRA5VKAsDEJRL1wR/JAJWCOic1GL1PAaKnLleJZY3moC4WiBsecgf842QGtAAk8XWSAVYCzLerLJAUwIyX5alNvHVBgk5b+MXoMf99RHApGwDNYqHeJY/Jo7AEYgDRescuhJhEN1JBbvQ+b8JLeoAfNSmgDhRxaYEnAEg6FaD4+AE6Q7FClMBKHKChVwD2F5mEpBgLwjNOBqCdxyXwxAkKbpgCdie+hJDcBdy0KXALTEHVsVT1FEBGdjoSKDz3yfN++Db6E4T8JiMAlFRB1BAOBegoGYgBgIWpKrKwHnkc1iEK4FdjK1qARhwAEkD2emE3MnNjIhl4smyjXGE0qrOCCNOAyH14BgV42usjOm5CAYrtGGZcAWkpHUbsGG4MsxIHYD+gT3QAEY8PFCmzqQCSWKQReBJYSUq2W9n4uCFNw52NykpsCQnK93VDWYt9NA0gkoCni5RyVIjCggB+KjqqXAKrHEFWgvgI6EvndQtJAmgAJAl4VNbCfaSxIAiQ3vqShv1CogA6AEkCNkTpRIZyxiizYdo8BXm7XgAdgNQIoviYCzczwciV8KUDddooC4CUMpWg3tYfF+2qTtp16fxY9oayAUiaFX3lJX0aduGXYhPy8/PTy4Ga0ekAaBjuCduvyw7iakTYhSvErbAY2wtsYRjMC50NUVaAcJOnHmwBnHttTfwyHwK4LVbhVGdTAaCKFuBL3dJ2mXP4t1Lagrv/CkT8XR6erliI68Ta0B3NAMByzuLXPMEx6jMC9sbu0twRTCOI39gNRCCCXeiLUB6vYS+hAFIAyCXACxUM4bvEFZwRNgXkt8VHNbhPbqwEot6p+l2pGd3QxxDNBoD64vzEa4RPkszRHtNfyobx2UHD8KRsYadXY976aFYAFMUn5+rXQsfDIROk9pjfoIXOhsMwfI2ma2FBX3rZAVh8WliTObz4WImv1JAbbcRvARDGX5BrK7oW7ejjj7yCtDH1IoKNtPjtwvyC5In3nzIENPFHfSk82fdhKsBuGsFQ8QQI/dHUC1HfjW3qo1MrQK8rki+ih9dOUXTU9hZi4ROuYBHAk3QCqKb5hfn5EGEeettrjxKjF6K1ZLmudhV7YjyfJqkHPudlBIiy4PXb3e5oJH6o7HbbfRZdWklovWkpe278Oi2pNZjwyrE4BJGajrehS+fzAg0uIcyLe+I0+9W4meEGx2PemXPyxZ+y+ToszE8YZZx6fLCbhpHlHotUgsa4Ampg/kB76zBphmG9zLKO5WE6gDAIX8vi9zn83/U3EcqKsJANADqxPcrm9REAHDzMerPbhUKfDgAt0q0F2Tx+f2AZ96xPst/v01aXgk0AQHS4VgZZ/X1i3TPufHDwJDtBQBlEF6gA0Jdeu4tmsN2DF3cM61vr0SybCEO3PfTonKUAv6fD9/fDdneGs7MehE/9wQed7lnP0WxGfiIcjWD80fN2+VAMghndPIfDE4A7H1x4jU5hgfjRNJg5NN318IJ1h33Y7br1E3r/VjtDPmrGPu73NQyD4H3Hf8Q+9sk+8HjPelR7r+GD2p+tD+SPfP7Pull7fyIEF2s3IaTyodd71pkP3xMBlOzrnyBg7GO/0JEvaygI3v3pEXr5V9KA8Q8+Q0meeYIuXgzebfiLtQ9v0mCTH/1+8a118O+HUIzviCEILgZB7fWjA15+mg+//458Avvl94ThNzeIjmrfvzxzwMLoASzamgc/ffGXJw8fXKvVrsHfCbsmXr1Wu0a/1x48eMBege7WGhz/wcPX//jijEHLXbH/A0qYT/LtTpHmAAAAAElFTkSuQmCC">
+<!--
   Self-contained multi-repo execution-report dashboard (agent-core #10, ported from
   kekrop-framework ci/dashboard/ #142). Everything is inline — no external CDN —
   because the self-hosted GitLab instance may be offline. It loads data.json
@@ -29,7 +34,7 @@
     --bg:#0f131a; --panel:#191f29; --ink:#e6eaf1; --muted:#93a0b4;
     --line:#2a323f; --track:#232b38; --accent:#5b8cff; --accent-soft:#1d2740;
     --ok:#35c07a; --ok-soft:#173327; --fail:#ff5b4d; --fail-soft:#3a1f1d;
-    --warn:#f0a93a; --gray:#8b97a8;
+    --warn:#f0a93a; --gray:#8b97a8; --crit:#f7823f;
     --shadow:0 1px 3px rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.38);
     --radius:12px;
     /* stage palette (brightened for dark) */
@@ -63,25 +68,70 @@
 
   header.top{display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:16px}
   header.top h1{font-size:20px; margin:0; letter-spacing:-.2px}
+  header.top .meta-wrap{display:flex; flex-direction:column; align-items:flex-end; gap:4px}
   header.top .meta{color:var(--muted); font-size:12.5px}
+
+  /* #79: malformed-report quarantine warning, next to the source-meta line —
+     present only when something was actually dropped (renderDropWarning()). */
+  .dropwarn[hidden]{display:none}
+  .dropwarn > summary{
+    cursor:pointer; list-style:none; font-size:12px; font-weight:600; color:var(--warn);
+  }
+  .dropwarn > summary::-webkit-details-marker{display:none}
+  .dropwarn > summary .caret{display:inline-block; font-size:10px; transition:transform .15s}
+  .dropwarn[open] > summary .caret{transform:rotate(90deg)}
+  .dropwarn-body{margin-top:8px; max-width:480px; text-align:left}
+  .dropgroup{
+    border:1px solid var(--line); border-radius:8px; background:var(--panel);
+    padding:9px 12px; margin-top:8px; font-size:12px;
+  }
+  .dropgroup h4{margin:0; font-size:12.5px; color:var(--ink)}
+  .dropgroup .dropfields{color:var(--warn); margin-top:3px}
+  .dropgroup ul{margin:6px 0 0; padding-left:18px; color:var(--muted)}
+  .dropgroup li{margin:2px 0}
 
   /* #51: reduced to a thin strip now that #53 emptied it down to the date
      range and two buttons — a full bordered/rounded/shadowed "card" box read
      as a block competing with the chart pair below for the same visual
      weight it no longer earns. A single bottom rule (no side/top border, no
-     radius) keeps it a persistent, sticky divider instead. */
+     radius) keeps it a persistent, sticky divider instead.
+     #108: split into two stacked rows — `.filters-row` (date pickers + preset
+     chips) and `.grow` (count/Reset/Refresh data/rebuild status) — so the
+     right-hand control group never competes with the date row for width.
+     Before this, `.grow` sat in the SAME row via `margin-left:auto`, and
+     joining a live cycle (`.rbstate`/`.rblink`/`.rebuild-stop` growing the
+     group from 285px to 816px) wrapped it onto a second `.filters` line,
+     shifting the whole page by 43px on the first "Refresh data" click. The
+     second row is now present from page load at constant height, live or
+     not: nothing is ever inserted into or removed from `.filters` itself, so
+     nothing shifts. Accepted cost: the bar is permanently ~40px taller. */
   .filters{
     position:sticky; top:0; z-index:5; background:rgba(15,19,26,.92);
     backdrop-filter:blur(6px); border:0; border-bottom:1px solid var(--line);
-    padding:8px 2px 10px; margin:0 0 18px; display:flex; gap:10px 16px; flex-wrap:wrap; align-items:flex-end;
+    padding:8px 2px 10px; margin:0 0 18px; display:flex; flex-direction:column; gap:10px;
   }
+  .filters-row{display:flex; gap:10px 16px; flex-wrap:wrap; align-items:flex-end}
   .filters .fld{display:flex; flex-direction:column; gap:4px}
   .filters label{font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600}
   .filters select,.filters input{
     font:inherit; font-size:13px; padding:6px 9px; border:1px solid var(--line);
     border-radius:8px; background:var(--panel); color:var(--ink); min-width:130px;
   }
-  .filters .grow{margin-left:auto; display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  /* #65: relative-range preset chips, same visual family as button.reset (below)
+     since a chip IS a button that sets the two pickers — not the legend .chip
+     (dot + value pill) further down, a different control for a different job. */
+  .datechips{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  button.datechip{
+    font:inherit; font-size:12.5px; padding:5px 10px; border:1px solid var(--line);
+    border-radius:20px; background:var(--panel); color:var(--ink); cursor:pointer;
+  }
+  button.datechip:hover{background:var(--accent-soft); border-color:var(--accent)}
+  button.datechip.active{background:var(--accent); border-color:var(--accent); color:#fff}
+  /* #108: `.grow` is its own row now (below `.filters-row`), so
+     `justify-content:flex-end` replaces the old `margin-left:auto`, which used
+     to push this group to the right end of the row it SHARED with the date
+     pickers. */
+  .filters .grow{display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap}
   .filters .count{font-size:13px; color:var(--muted)}
   .filters .count b{color:var(--ink)}
   button.reset{
@@ -100,15 +150,94 @@
   }
   button.primary:hover:not(:disabled){background:var(--accent); color:#fff}
   button.primary:disabled{opacity:.55; cursor:default}
+  /* #98/#108: idle (nothing ever clicked, applyData()'s own "not configured"/
+     unset message the only thing `#rebuild-state` might carry) still renders at
+     auto width, `hidden` still on the other two controls below — #98 rework r1
+     chose that specifically so idle added no EXTRA width-driven wrap on top of
+     `.filters`'s single row. #108 moved `.grow` onto its own permanent row
+     instead (see the `.filters` comment above), so the bar's height no longer
+     depends on this reasoning at all — the second row is always there, live or
+     not — but the auto-width idle rendering itself is unchanged, and still
+     avoids reserving the live-cycle widths below before there is anything to
+     reserve them for. The reserved, single-line, fixed-width slot below
+     (`.grow.rb-live …`) only ever applies once a rebuild has actually started. */
   .rbstate{font-size:12px; color:var(--muted); min-width:0}
   .rbstate.ok{color:var(--ok)} .rbstate.err{color:var(--fail)}
   .rblink{font-size:12px}
+  .rblink.off{visibility:hidden}
+  /* #98 rework r1: the reserved-slot geometry (r0's own reasoning — a fixed width
+     stops the ~150-char polling text, and the pipeline id's own digit count, from
+     ever changing `.grow`'s content width mid-cycle) now applies ONLY under
+     `.grow.rb-live`, a class `enterRebuildLive()` adds exactly once, the instant a
+     real rebuild cycle starts (never at page load, never for the disabled-button
+     no-op click, never for applyData()'s own idle "not configured" message) and
+     never removes again — so every state from `starting rebuild…` through every
+     poll tick to every terminal outcome (this cycle and any later one) shares the
+     identical reserved geometry. #108 additionally moved `.grow` onto its own
+     permanent row, so the idle -> live transition this geometry already
+     stabilized WITHIN a cycle no longer wraps `.filters` itself either. */
+  .grow.rb-live .rbstate{
+    width:300px; flex:0 0 auto;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .grow.rb-live .rblink{
+    width:110px; flex:0 0 auto;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
 
-  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px}
+  /* Tiles restructure (#66): two labeled blocks ("Totals", "Averages"), each its
+     own fixed-column grid — 4 columns wide, 2 narrow. Fixed, not auto-fit, so
+     each block's own tile count lands in even rows at every width with no
+     orphan on a trailing row — the reason #84 (Totals) and #86 (Averages)
+     each kept their own block at eight tiles rather than a number the grid
+     would leave uneven. */
+  .tiles-block{margin-bottom:20px}
+  .tiles-block h2{font-size:13px; margin:0 0 10px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:700}
+  .tiles-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+  @media (max-width:820px){.tiles-grid{grid-template-columns:repeat(2,1fr)}}
   .tile{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:13px 15px; box-shadow:var(--shadow)}
   .tile .k{font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; font-weight:600}
-  .tile .v{font-size:23px; font-weight:700; margin-top:3px; letter-spacing:-.5px}
+  .tile .v{font-size:23px; font-weight:700; letter-spacing:-.5px}
   .tile .sub{font-size:12px; color:var(--muted); margin-top:2px}
+  /* Value + optional "i" control row (#85): the headline number and its info
+     button share one baseline; .v keeps its own former margin-top:3px, just
+     moved up onto the row (not the bare number) so both align the same way
+     whether or not a given tile carries an info button. */
+  .tile .v-row{display:flex; align-items:baseline; gap:6px; margin-top:3px}
+  .tile .v-row .v{margin-top:0}
+  /* Reusable "i" control (#85) — a real <button>, never a `title=` attribute
+     (unreachable by keyboard, untestable): native tab order makes it
+     keyboard-focusable, and it hangs off the page's own bindTip() tooltip
+     mechanism (infoBtn() below), which already fires on both mouse hover and
+     keyboard focus and is dismissible (mouseleave, blur, or Escape while
+     focused). #84/#86 hang their own tooltips off this same helper — do not
+     fork it into a one-off. */
+  .info-btn{
+    display:inline-flex; align-items:center; justify-content:center; flex:none;
+    width:16px; height:16px; border-radius:50%; border:1px solid var(--line);
+    background:var(--panel); color:var(--muted); font:inherit; font-size:10px;
+    font-weight:700; line-height:1; cursor:pointer; padding:0;
+  }
+  .info-btn:hover, .info-btn:focus-visible{background:var(--accent-soft); border-color:var(--accent); color:var(--ink)}
+  .info-btn:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+  /* Tokens-tile composition bar (#84) — small enough to live inside a tile
+     alongside its own .sub line, never a new panel/chart. Each segment
+     carries its own bindTip() (mouse+keyboard, same mechanism as .info-btn),
+     so it needs no extra affordance styling of its own. */
+  .tok-comp{margin-top:8px}
+  .tok-comp-bar{display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--track)}
+  .tok-comp-seg{height:100%}
+  /* Issue rollups → Tasks table jump control (#71 point 3) — a real <button>
+     (#54 point 5, keyboard reachable), styled like the panel-toggle chip it sits
+     next to in spirit, not the metric line above it. */
+  .tile-jump{
+    display:block; margin-top:9px; font:inherit; font-size:11.5px; padding:4px 10px;
+    border:1px solid var(--line); border-radius:8px; background:var(--panel);
+    color:var(--muted); cursor:pointer;
+  }
+  .tile-jump:hover{background:var(--accent-soft); border-color:var(--accent); color:var(--ink)}
+  /* Panel-scoped search status/empty lines, above the tile grid (#71 point 2). */
+  .issue-search-status{font-size:12px; color:var(--muted); margin-bottom:10px}
 
   .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px}
   @media (max-width:820px){.grid2{grid-template-columns:1fr}}
@@ -193,6 +322,10 @@
   .taskgroup[open] > summary .caret{transform:rotate(90deg)}
   .taskgroup > summary .grouplabel{font-weight:700; color:var(--ink)}
   .taskgroup > summary .grouproll{color:var(--muted); margin-left:auto}
+  /* Jump-from-tile landing flash (#71 point 3) — brief, decorative only, never the
+     sole signal (scrollIntoView already moved the group into view). */
+  @keyframes tg-jump-flash{ from{ box-shadow:0 0 0 3px var(--accent) } to{ box-shadow:0 0 0 3px transparent } }
+  .taskgroup.jump-highlight > summary{ animation:tg-jump-flash 1.4s ease-out }
   .tt-detail{padding:8px 4px 16px 34px}
   .tt-detail .task{box-shadow:none; border-color:var(--line)}
   @media (max-width:720px){
@@ -211,14 +344,35 @@
 
   /* generic muted caption line, usable outside .tile (.sub is scoped to .tile .sub) */
   .hint{font-size:12px; color:var(--muted)}
+  /* Population line (#103): sits directly above the summary tiles it introduces
+     — bottom margin only, so it reads as this line's own gap rather than
+     borrowing #tiles' or .grid2's. */
+  #population-line{margin:0 0 18px; font-size:13px}
+  #population-line[hidden]{display:none}
 
   .empty{color:var(--muted); text-align:center; padding:40px; font-size:14px}
   svg{display:block; width:100%; height:auto}
-  .tt{position:fixed; pointer-events:none; background:#05070b; color:var(--ink); border:1px solid var(--line); font-size:11.5px; padding:4px 8px; border-radius:6px; opacity:0; transition:opacity .1s; z-index:20; white-space:nowrap; box-shadow:var(--shadow)}
+  /* #85: was white-space:nowrap — fine for the page's existing one-phrase hover
+     tips, but the new "i" controls carry genuine explanatory sentences (moved
+     out of a tile's own sub) that must wrap instead of running off-screen.
+     max-width caps at the smaller of a fixed size and the viewport itself, so
+     a narrow/mobile width never gets a tooltip wider than the screen. Existing
+     short tips are unaffected — normal white-space only wraps once content
+     actually exceeds this width. */
+  .tt{position:fixed; pointer-events:none; background:#05070b; color:var(--ink); border:1px solid var(--line); font-size:11.5px; padding:4px 8px; border-radius:6px; opacity:0; transition:opacity .1s; z-index:20; white-space:normal; max-width:min(280px, calc(100vw - 24px)); box-shadow:var(--shadow)}
 
   /* chart card header with a metric toggle (#145 point 3) */
   .card-hd{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px}
   .card-hd h2{margin:0}
+  /* Issue rollups panel-scoped search (#71) — grouped with the h2 on the LEFT of
+     card-hd's space-between, so the panel-toggle button (right, when present)
+     stays exactly where every other panel's does. */
+  .card-hd-left{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .issue-search{
+    font:inherit; font-size:13px; padding:6px 10px; border:1px solid var(--line);
+    border-radius:8px; background:var(--panel); color:var(--ink); min-width:220px;
+  }
+  .issue-search::placeholder{color:var(--muted)}
   .toggle{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden}
   .toggle button{font:inherit; font-size:11.5px; padding:4px 11px; background:transparent; color:var(--muted); border:0; cursor:pointer}
   .toggle button.on{background:var(--accent); color:#fff}
@@ -326,6 +480,7 @@
      not a single flattened shape, so #54's hover isolation (bdSetHover(),
      see its own comment near BD_HIDDEN above) targets one segment without
      restructuring this markup. */
+  .total-period{font-size:11.5px; color:var(--muted); margin:0 0 10px}
   .total-wrap{display:flex; gap:18px; flex-wrap:wrap; align-items:center}
   .total-donut{position:relative; flex:none}
   .total-donut svg{display:block}
@@ -373,14 +528,24 @@
   .round{display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:7px 0 0 6px}
   .round .rn{color:var(--ink); font-weight:600}
   .sev{display:inline-flex; align-items:center; padding:1px 7px; border-radius:20px; font-size:10.5px; font-weight:600; color:#0f131a}
-  .sev.blocker{background:var(--fail); color:#fff} .sev.major{background:var(--warn)} .sev.minor{background:var(--gray)}
+  .sev.blocker{background:var(--fail); color:#fff} .sev.critical{background:var(--crit); color:#fff} .sev.major{background:var(--warn)} .sev.minor{background:var(--gray)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <h1>Kekrop — Task Report Dashboard</h1>
-    <div class="meta" id="srcmeta"></div>
+    <div class="meta-wrap">
+      <div class="meta" id="srcmeta"></div>
+      <!-- #79: a malformed-report quarantine warning, present only when
+           renderDropWarning() finds something to show it for (see that
+           function's own JS comment). Native <details>/<summary> — no JS
+           open/close state to track, unlike the panel-toggle mechanic below. -->
+      <details class="dropwarn" id="dropwarn" hidden>
+        <summary><span class="caret">▸</span> <span id="dropwarn-summary-text"></span></summary>
+        <div class="dropwarn-body" id="dropwarn-body"></div>
+      </details>
+    </div>
   </header>
 
   <!-- repository/role/model/issue moved out of here (#53): repo/role/model are
@@ -389,8 +554,17 @@
        reasoning. The date range is the only value-filter left in this bar;
        layout of what remains here is #51's call, not this Task's. -->
   <div class="filters" id="filters">
-    <div class="fld"><label for="f-from">Closed from</label><input type="date" id="f-from"></div>
-    <div class="fld"><label for="f-to">Closed to</label><input type="date" id="f-to"></div>
+    <div class="filters-row">
+      <div class="fld"><label for="f-from">Closed from (UTC)</label><input type="date" id="f-from"></div>
+      <div class="fld"><label for="f-to">Closed to (UTC)</label><input type="date" id="f-to"></div>
+      <!-- Relative-range preset chips (#65): each writes a concrete UTC date pair into
+           the two pickers above and re-renders through the same path a manual edit
+           takes (no second filtering path) — see renderDateChips() / DATE_PRESETS. -->
+      <div class="datechips" id="date-chips"></div>
+    </div>
+    <!-- #108: own permanent row, beneath `.filters-row` above, present from page
+         load at constant height whether or not a rebuild is live — see the CSS
+         comment on `.filters` for why. -->
     <div class="grow">
       <span class="count" id="count"></span>
       <button class="reset" id="reset">Reset</button>
@@ -465,9 +639,26 @@
     </div>
   </div>
 
+  <!-- Population line (#103): the group's own walked-vs-kept Task count, stated
+       as its OWN line above the summary tiles below — the tiles' own "Tasks"
+       total already counts only the KEPT (mined) population, so a reader has
+       no way to learn how many Tasks were skipped for carrying no report
+       without this line. renderPopulation() sums build.py's per-project
+       `tasks_walked`/`tasks_kept` counts (source.projects[], never re-derived
+       from `reports`) restricted to repositories not hidden via the legend's
+       repo filter (BD_HIDDEN.repo) — it is deliberately NOT restricted by the
+       date-range filter, since a report-less Task carries no closing date to
+       filter by. This is the ONE population line: a later population fact
+       (dispatch-less Tasks, #101; the outcome/absorbed split, #106) is
+       appended into the SAME sentence by renderPopulation(), never a second
+       line next to it. -->
+  <div class="hint" id="population-line"></div>
+
   <!-- Summary tiles (#51 point 7): moved below the chart pair — charts are now
-       what a reader sees first, the tiles are the summary they arrive at. -->
-  <div class="tiles" id="tiles"></div>
+       what a reader sees first, the tiles are the summary they arrive at.
+       Restructured (#66) into two labeled blocks (renderTiles() below fills
+       this wrapper with a "Totals" and an "Averages" .tiles-block each). -->
+  <div id="tiles"></div>
 
   <!-- Pipelines (#51 point 5): moved out of the chart-pair grid2 above — it does
        not read bdDimension/bdMetric, so it never belonged beside Trend/Total in
@@ -481,11 +672,29 @@
   <div class="card full">
     <!-- Title follows bdDimension (#38, #49): "By repository" / "By model" / "By role" / "By stage". -->
     <h2 id="repo-rollup-title">By repository</h2>
+    <!-- Model coverage (#82): a VISIBLE caption, not a tooltip — a coverage
+         statement that changes how the headline number should be read
+         belongs where it's always seen, not behind a hover/tap. Filled only
+         when bdDimension is "model" and there is an actual gap to report;
+         see renderRepoRollup()'s own comment. -->
+    <div class="hint" id="repo-rollup-coverage" hidden></div>
     <div id="repo-rollup"></div>
   </div>
 
   <div class="card full">
-    <div class="card-hd"><h2>Issue rollups</h2><button class="panel-toggle" id="issue-rollup-toggle" hidden>Expand</button></div>
+    <!-- Panel-scoped search (#71): narrows the tile list below by iid/title/repo as the
+         reader types. Scoped to THIS panel only — it never touches the top filter bar's
+         own `rows`, so nothing outside the panel changes as a result of typing (#71
+         point 4 / #56's own constraint). -->
+    <div class="card-hd">
+      <div class="card-hd-left">
+        <h2>Issue rollups</h2>
+        <input type="search" id="issue-search" class="issue-search"
+               placeholder="Find by #, title or repo…"
+               aria-label="Search Issue rollups by number, title or repository">
+      </div>
+      <button class="panel-toggle" id="issue-rollup-toggle" hidden>Expand</button>
+    </div>
     <div id="issue-rollup" class="panel-body axis-y"></div>
     <div class="panel-clip-hint">more content — Expand to see all</div>
   </div>
@@ -497,7 +706,12 @@
     <div class="panel-clip-hint">more content — Expand to see all</div>
   </div>
 </div>
-<div class="tt" id="tooltip"></div>
+<!-- role="tooltip" (rework round 1, #85): the shared tip node every bindTip()
+     caller reuses. aria-describedby wires a trigger node to this id only for
+     the window it is actually showing that node's own text (bindTip() below)
+     — never aria-hidden, since an element aria-describedby points at must
+     stay exposed to assistive tech the whole time. -->
+<div class="tt" id="tooltip" role="tooltip"></div>
 
 <script>
 "use strict";
@@ -688,6 +902,44 @@ const repoOf    = r => (r && r.repo) || {};
 // Task — an absent value must never silently read as "Task" (#45 point 3).
 const isTask = r => (r && r.issue_type) === "task";
 const repoSlug  = r => repoOf(r).slug || "—";
+
+// ---------------------------------------------- malformed-report quarantine (#79) --
+// A mined report whose fields disagree with the vendored schema's declared TYPES
+// (a prose string where the schema declares an array/object) is refused whole —
+// checked here, applied once in applyData() (#74's own rule: the population is
+// decided in exactly one place). This is NOT the typeof fork #77/#68 rejected:
+// those decisions forbade *accommodating* producer drift — teaching a feature to
+// read a wrong/older shape so it still produces a number. This does the opposite
+// — it refuses the record entirely and reports it. Accommodate nothing; survive
+// everything. `null` is never flagged for a nullable field: it is the schema's
+// own honest absence, already rendered correctly everywhere on this page. Nor
+// is an ABSENT key on a nullable field, checked with `== null` rather than
+// `=== null` (project-wide idiom, see fmtDur() etc.): none of these five
+// fields is in the schema's own `required` list, so an older report that
+// predates one of them simply omits the key — not a schema violation, and
+// dropping it would delete legitimate legacy records (verified against the
+// published mine, where e.g. some pre-#(qa) reports carry no `qa` key at all).
+// Spec mirrors .claude/tooling/mcp-gitlab/schemas/kekrop-task-report-1.schema.json
+// exactly (that file decides, never this page's own guess): pipelines is
+// ["array","null"]; dispatches is "array" only (required, never null); timing/
+// review/qa/code are all ["object","null"].
+const MINED_FIELD_SPEC = [
+  ["pipelines",  "array",  true],
+  ["dispatches", "array",  false],
+  ["timing",     "object", true],
+  ["review",     "object", true],
+  ["qa",         "object", true],
+  ["code",       "object", true],
+];
+function malformedFields(r){
+  return MINED_FIELD_SPEC
+    .filter(([key, kind, nullable]) => {
+      const v = r[key];
+      if (nullable && v == null) return false;
+      return kind === "array" ? !Array.isArray(v) : (typeof v !== "object" || v === null || Array.isArray(v));
+    })
+    .map(([key]) => key);
+}
 // Short label: the slug minus its top-level group segment ("kekrop-lab/agent-core/
 // instructions" -> "agent-core/instructions"). Still unambiguous, half the width.
 const repoShort = slug => { const p = String(slug).split("/"); return p.length > 1 ? p.slice(1).join("/") : String(slug); };
@@ -736,7 +988,345 @@ function fmtTokens(n){
   return String(n);
 }
 function fmtNum(n){ return (n == null) ? "—" : n.toLocaleString("en-US"); }
+
+// ------------------------------------------------------------- cost (#69) --
+// Indicative API cost, computed here from the raw token split — the schema
+// carries counts only (raw-first, kept for build.py/data.json exactly as
+// mined), the page carries the dated rate table. Dollars per MILLION tokens,
+// keyed by `model.family` — the SAME key bdKeyOf() already uses (#77), since
+// `model.id` is dirty in practice (`claude-sonnet-5`, `sonnet-5`, `sonnet`,
+// `opus-5` all occur in the same mine) and a table keyed on it would silently
+// fail to price most dispatches. This is a deliberate approximation — a rate
+// can genuinely differ BY VERSION within one family (Claude Sonnet 5 is
+// $2/MTok input, Claude Sonnet 4.6 is $3/MTok) — so RATE_SOURCE_NOTE below
+// makes that trade visible on the page itself (rework round 1), never only in
+// this comment. Rates are the Architect's own reading of the bundled
+// `claude-api` reference, cached RATE_DATE below; a family with no published
+// rate there would be left out of the table and its dispatches unresolvable
+// by construction, exactly like any other unnamed family, never guessed at a
+// neighbouring family's rate (task's own rule 5/6).
+// Output prices at 5x a family's own input rate, uniformly across every
+// family — that ratio is computed once, as a multiplier, inside
+// dispatchCost() below, never hardcoded per family. Cache-read does NOT share
+// one global multiplier, though: every family here prices it at 0.1x its own
+// input rate EXCEPT fable, which bills cache reads at a flat $0.25/MTok — against
+// its $10 input rate that is 0.025x, not 0.1x — so the cache-read multiplier
+// lives per-family in MODEL_RATES below instead of as a second global constant.
+const RATE_DATE = "2026-06-24";
+const MODEL_RATES = {
+  sonnet: { input: 2,  cacheRead: 0.1 },    // $/MTok input (Claude Sonnet 5, <=200K context tier); cache-read as a multiple of input
+  opus:   { input: 5,  cacheRead: 0.1 },    // $/MTok input (Claude Opus)
+  haiku:  { input: 1,  cacheRead: 0.1 },    // $/MTok input (Claude Haiku)
+  fable:  { input: 10, cacheRead: 0.025 },  // $/MTok input (Fable); flat $0.25/MTok cache-read, not the 0.1x every other family uses
+};
+// Which model version each family's rate is actually taken from (rework
+// round 1) — the visible half of the model.family-vs-model.id compromise
+// above, reused everywhere a "rates as of" caption appears so a reader of the
+// page sees the approximation instead of discovering it later.
+const RATE_SOURCE_NOTE = "by model.family, not the dirtier model.id — sonnet=Claude Sonnet 5, opus=Claude Opus, haiku=Claude Haiku, fable=Fable, so a same-family version (e.g. Claude Sonnet 4.6's own $3/MTok) can differ from the rate shown";
+
+// Whether a dispatch carries a complete, genuinely numeric token split — the
+// same all-or-nothing test dispatchCost() below applies before pricing (#69
+// rule 6), pulled out so the Cost/task tile's own coverage caption (#82) can
+// name a dispatch that fails on the split ALONE, distinct from one that
+// fails on the model.
+function hasFullTokenSplit(d){
+  return [d.input, d.output, d.cache_read, d.cache_write, d.cache_write_1h]
+    .every(v => typeof v === "number");
+}
+
+// Names the EXACT reason a dispatch is unpriceable, or null when it is
+// priceable — the same three checks dispatchCostParts() below applies, in
+// the same order, factored out so a caption can derive "why" from the real
+// cause rather than re-guessing it from a DIFFERENT predicate (#104 rework
+// r1, MR !94 thread 684adac8: a dispatch with a resolvable model.family but
+// a malformed split — cache_write_1h > cache_write — was misclassified as
+// "model not recorded" purely because it also happened to pass
+// hasFullTokenSplit(), which says nothing about the nested-cache invariant).
+// dispatchCostParts() itself is written in terms of this function so the two
+// can never disagree about which dispatches are excluded, or why.
+function costExclusionReason(d){
+  if (d.model == null) return "model not recorded";
+  if (MODEL_RATES[d.model.family] == null) return "model not recorded";
+  if (!hasFullTokenSplit(d)) return "no token split";
+  if (d.cache_write - d.cache_write_1h < 0) return "malformed token split";
+  return null;
+}
+// Cost in USD for one dispatch (#69), or null when unpriceable. All-or-
+// nothing (task's own rule 6): every one of input/output/cache_read/
+// cache_write/cache_write_1h must be a genuine number — absent/null/non-
+// numeric is "unknown", never treated as 0 (rule 7) — AND the model's family
+// must resolve in MODEL_RATES, or the whole dispatch is excluded, never
+// summed over the fields that happen to be present. The two cache-write
+// tiers are NESTED, not additive populations (kekrop-task-report-1.schema.json,
+// task-close.md): cache_write_1h is the 1-hour-TTL SUBSET of cache_write, so
+// the 1.25x (5-minute-TTL) multiplier applies only to the remainder
+// `cache_write - cache_write_1h`, never to the full cache_write figure —
+// billing the 1-hour tier twice was an earlier draft's mistake this Task
+// exists to avoid. A negative remainder cannot occur in a report the current
+// tooling wrote (report_append_dispatch refuses cache_write_1h > cache_write),
+// but if one is ever read, this dispatch is treated as unpriceable, never
+// clamped to zero.
+// Same all-or-nothing/nested-cache_write_1h rules as dispatchCost() below, but
+// broken out by segment (#84: the Tokens tile's composition needs a per-
+// segment dollar figure, not only the summed total) — the two cache-write
+// tiers are still merged into ONE "cache write" component here, never a
+// fifth segment, exactly like dispatchCost()'s own nonTtl/cache_write_1h
+// split. dispatchCost() itself is rewritten in terms of this function so the
+// two can never numerically disagree.
+function dispatchCostParts(d){
+  if (costExclusionReason(d) != null) return null;
+  const rate = MODEL_RATES[d.model.family];
+  const nonTtl = d.cache_write - d.cache_write_1h;
+  // Output is 5x the family's own input rate, uniformly; cache-read is the
+  // one multiplier that is NOT uniform (fable's own 0.025x vs everyone
+  // else's 0.1x), so it comes from the family's own rate.cacheRead, never a
+  // hardcoded literal here.
+  const perUnit = rate.input / 1e6;
+  return {
+    input: d.input * 1 * perUnit,
+    output: d.output * 5 * perUnit,
+    cacheRead: d.cache_read * rate.cacheRead * perUnit,
+    cacheWrite: (nonTtl * 1.25 + d.cache_write_1h * 2) * perUnit,
+  };
+}
+function dispatchCost(d){
+  const parts = dispatchCostParts(d);
+  if (parts == null) return null;
+  return parts.input + parts.output + parts.cacheRead + parts.cacheWrite;
+}
+// Volume-side counterpart to dispatchCostParts()'s all-or-nothing gate (#84):
+// true only when every one of the five raw split fields is a genuine number
+// AND the cache_write_1h subset does not exceed cache_write — the same
+// well-formedness check dispatchCostParts() applies, minus the model/rate
+// requirement (volume share needs no price). A dispatch failing this is
+// simply not counted in the composition's volume side, never treated as 0.
+function hasFullSplit(d){
+  const fields = [d.input, d.output, d.cache_read, d.cache_write, d.cache_write_1h];
+  if (fields.some(v => typeof v !== "number")) return false;
+  return (d.cache_write - d.cache_write_1h) >= 0;
+}
+// Tokens-tile composition (#84): volume shares over every split-bearing
+// dispatch, cost shares over every priceable one — two different populations
+// on purpose (dispatchCostParts() additionally requires a resolvable
+// model.family), reused by both the Cost tile and the Tokens tile so the two
+// never compute their own totals a second way. `cache_write` stays ONE
+// segment (never split into its cache_write_1h subset) on both the volume
+// and the cost side.
+function computeTokenStats(rows){
+  let volInput=0, volOutput=0, volCacheRead=0, volCacheWrite=0, splitDisp=0;
+  let costInput=0, costOutput=0, costCacheRead=0, costCacheWrite=0, priceableDisp=0;
+  // Cost-gap classification (#104, rework r1 — MR !94 thread 684adac8): every
+  // dispatch dispatchCostParts() excludes falls into exactly one of THREE
+  // distinct, unrelated causes — an unresolvable model, no token split at
+  // all, or a well-formed-looking split that is nonetheless malformed
+  // (cache_write_1h > cache_write) — and merging any two of them would
+  // attribute a dispatch to a cause that is factually false about it.
+  // Classified via costExclusionReason(), the SAME per-dispatch predicate
+  // dispatchCostParts() itself is written in terms of (never a re-guess from
+  // a DIFFERENT check, e.g. "it passed hasFullTokenSplit() so it must be the
+  // other one" — that re-guess is exactly rework r1's own bug), inside the
+  // SAME loop that already computes priceableDisp, so a caption can never
+  // disagree with the number it annotates.
+  let modelNotRecorded = 0, noTokenSplit = 0, malformedSplit = 0;
+  rows.forEach(r => (r.dispatches||[]).forEach(d => {
+    if (hasFullSplit(d)){
+      splitDisp++;
+      volInput += d.input; volOutput += d.output;
+      volCacheRead += d.cache_read; volCacheWrite += d.cache_write;
+    }
+    const parts = dispatchCostParts(d);
+    if (parts != null){
+      priceableDisp++;
+      costInput += parts.input; costOutput += parts.output;
+      costCacheRead += parts.cacheRead; costCacheWrite += parts.cacheWrite;
+    } else {
+      const reason = costExclusionReason(d);
+      if (reason === "no token split") noTokenSplit++;
+      else if (reason === "malformed token split") malformedSplit++;
+      else modelNotRecorded++;
+    }
+  }));
+  const volTotal = volInput + volOutput + volCacheRead + volCacheWrite;
+  const costTotal = costInput + costOutput + costCacheRead + costCacheWrite;
+  // A share is null (never 0) when its own denominator has no coverage at
+  // all — the "explicit absence, not a zero-width sliver" rule (#84) applies
+  // per SIDE (volume/cost), not only per segment. `cost` (#95) follows the
+  // IDENTICAL condition as `costShare` — null, never a genuine $0.00, when
+  // this filter has no priceable dispatch/coverage at all — so the segment
+  // tooltip's magnitude line and its share line can never disagree about
+  // whether this segment's cost side is "no data". `vol` carries no such
+  // guard: `computeTokenStats()` is only ever asked for a segment's raw
+  // volume when `splitDisp` (checked by tokenCompositionNode() before it
+  // ever reads a segment) is already nonzero, so a segment's own `vol` of 0
+  // is a genuine measured zero, not an absence.
+  const seg = (label, vol, cost) => ({
+    label,
+    vol,
+    cost: (priceableDisp && costTotal) ? cost : null,
+    volShare: volTotal ? vol / volTotal : null,
+    costShare: (priceableDisp && costTotal) ? cost / costTotal : null,
+  });
+  const segments = [
+    seg("Cache read",  volCacheRead,  costCacheRead),
+    seg("Cache write", volCacheWrite, costCacheWrite),
+    seg("Output",      volOutput,     costOutput),
+    seg("Input",       volInput,      costInput),
+  ];
+  return { splitDisp, priceableDisp, modelNotRecorded, noTokenSplit, malformedSplit, costTotal, segments };
+}
+// Renders the cost-gap reason clause — "model not recorded: N · no token
+// split: M · malformed token split: K" — reusing renderRepoRollup()'s own
+// model-coverage caption shape and vocabulary (#104 rule 2: a caption must
+// never invent its own shape): a "reason: N" clause per nonzero cause,
+// joined with " · ", and an empty string (never a dangling "()") when there
+// is nothing to report.
+function costGapText(stats){
+  const parts = [];
+  if (stats.modelNotRecorded) parts.push(`model not recorded: ${stats.modelNotRecorded}`);
+  if (stats.noTokenSplit)     parts.push(`no token split: ${stats.noTokenSplit}`);
+  if (stats.malformedSplit)   parts.push(`malformed token split: ${stats.malformedSplit}`);
+  return parts.join(" · ");
+}
+// Renders the compact four-segment composition bar for the Tokens tile, or
+// null when there is nothing to show at all (no split-bearing dispatch in
+// this filter — #84's empty-case rule: an explicit absence, never a bar of
+// zero-width slivers). Bar widths default to the COST share — volume is the
+// share that "tells the reader nothing" per the Task's own wording — and
+// fall back to volume only when no dispatch in view is priceable at all.
+// Both shares are reachable without leaving the tile: each segment's own
+// bindTip() states both numbers on hover.
+//
+// The bar's own caption — which share drives its widths, and both coverage
+// counts — moved behind the Tokens tile's "i" (#94), unlike the Cost tile's
+// coverage caption a few lines down in renderTiles(), which stays VISIBLE in
+// `sub` on purpose: that caption qualifies the READING of Cost's own
+// headline figure (a partial-coverage total easily mistaken for a full one).
+// This caption qualifies only the bar, a supplementary visual next to an
+// already-caveated headline (the Tokens tile's own `sub` already reads "no
+// data" when the total itself has no coverage) — nothing about the headline
+// depends on this one staying visible. Do not restore it as a `sub`/visible
+// line as though it were the Cost tile's case; its text now lives in
+// tokenCompositionCaption() below, read into the tile's tooltip in
+// renderTiles() instead.
+function tokenCompositionNode(stats){
+  if (!stats.splitDisp) return null;
+  const defaultKey = stats.priceableDisp ? "costShare" : "volShare";
+  const SEG_COLOR = { "Cache read":"var(--accent)", "Cache write":"var(--warn)", "Output":"var(--fail)", "Input":"var(--gray)" };
+  const wrap = el("div","tok-comp");
+  const bar = el("div","tok-comp-bar");
+  stats.segments.forEach(s => {
+    const share = s[defaultKey];
+    if (!share) return; // absent or genuinely zero — no sliver rendered either way
+    const seg = el("div","tok-comp-seg");
+    seg.style.width = (100*share) + "%";
+    seg.style.background = SEG_COLOR[s.label] || "var(--gray)";
+    // Keyboard-reachable (#90): the bar's default width is one share (cost, or
+    // volume when nothing here is priceable) and the OTHER share lives only in
+    // this tip — a mouse-only trigger would strand half of #84's own point for
+    // a keyboard/screen-reader user. tabindex + aria-label give the segment a
+    // name (it carries no visible text of its own); bindTip()'s own
+    // focus/blur/Escape wiring does the rest, exactly as infoBtn() gets it.
+    seg.tabIndex = 0;
+    seg.setAttribute("aria-label", s.label);
+    // Magnitude first, share second (#95) — a bare percentage with no stated
+    // numerator/denominator is the same complaint #85 fix 3 already answered
+    // for the Rework tile. `s.cost` follows the identical null-vs-measured-
+    // zero rule `s.costShare` already does (seg() above), so the magnitude
+    // line's own "cost: no data" and the share line's "cost: no data" can
+    // never disagree about coverage — a segment with no priceable coverage
+    // states that twice, rather than a stray $0.00 on one line contradicting
+    // a null share on the other. Reuses fmtTokens()/fmtCost(), no third
+    // number formatter.
+    const magTxt  = `${fmtTokens(s.vol)} tokens · ${s.cost != null ? fmtCost(s.cost) : "cost: no data"}`;
+    const volTxt  = s.volShare  != null ? `${(100*s.volShare).toFixed(1)}% of volume` : "volume: no data";
+    const costTxt = s.costShare != null ? `${(100*s.costShare).toFixed(1)}% of cost`  : "cost: no data";
+    bindTip(seg, `${s.label}<br>${magTxt}<br>${volTxt} · ${costTxt}`);
+    bar.appendChild(seg);
+  });
+  wrap.appendChild(bar);
+  return wrap;
+}
+// Text form of the bar's own caption (#94, split out of tokenCompositionNode()
+// itself so it can be read into the Tokens tile's tooltip instead of a
+// visible `sub`/DOM line) — same defaultKey choice tokenCompositionNode()
+// applies for the bar's own widths, so the two can never disagree about
+// which share is in charge. null on the identical empty case
+// tokenCompositionNode() itself returns null on (no split-bearing dispatch
+// in this filter) — nothing to caption then either.
+// Cost-gap reason (#104): the "volume covers X/Y" clause already states the
+// SIZE of the extra gap between the volume and cost denominators, but not
+// WHY it exists — costGapText() names the two distinct causes so the
+// caption never merges an unrelated-cause pair into one number.
+function tokenCompositionCaption(stats, disp){
+  if (!stats.splitDisp) return null;
+  const defaultKey = stats.priceableDisp ? "costShare" : "volShare";
+  const gapText = costGapText(stats);
+  return defaultKey === "costShare"
+    ? `by cost share — covers ${stats.priceableDisp}/${disp} dispatches (volume covers ${stats.splitDisp}/${disp}${gapText ? `; ${gapText}` : ""}) · hover a segment for both`
+    : `by volume share — covers ${stats.splitDisp}/${disp} dispatches (cost unavailable in this filter) · hover a segment`;
+}
+// $0.00-style formatting, switching to 4 decimals under a cent so a real but
+// tiny figure never rounds down to the same "$0.00" as a genuine zero — the
+// same distinguishability rule the raw token fields already follow one level
+// down. null (unpriceable, #69 rule 7) stays the page's one explicit-absence
+// glyph, never a guessed $0.
+function fmtCost(n){
+  if (n == null) return "—";
+  if (n !== 0 && Math.abs(n) < 0.01) return "$" + n.toFixed(4);
+  return "$" + n.toFixed(2);
+}
+
+// Median/mean over a plain array of numbers (#66): every summary-tile average is
+// a median now, except "Waited" which stays a mean on purpose (its median sits
+// near zero and would report nothing) — both helpers are generic, callers decide
+// which is honest for their own figure. null on an empty input, never 0 — an
+// average over no data is an honest gap, not a zero.
+function median(arr){
+  if (!arr.length) return null;
+  const s = arr.slice().sort((a,b)=>a-b);
+  const mid = Math.floor(s.length/2);
+  return s.length % 2 ? s[mid] : (s[mid-1]+s[mid])/2;
+}
+function mean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null; }
+// p90 (#86): the tail statistic Pipelines/task and Commits/task state in their
+// tooltip alongside the median definition — both sit at an unremarkable
+// median of 2, and the informative signal (reruns, rework) lives in the tail.
+// Nearest-rank (1-based ceil(p/100 * n), clamped into range), not linear
+// interpolation: the inputs here are small integer counts (pipeline runs,
+// commits), so reporting an actually-observed value is more honest than an
+// interpolated fraction between two of them. null on an empty input, matching
+// median()/mean() above — never a guessed 0.
+function percentile(arr, p){
+  if (!arr.length) return null;
+  const s = arr.slice().sort((a,b)=>a-b);
+  const idx = Math.min(s.length - 1, Math.max(0, Math.ceil((p/100)*s.length) - 1));
+  return s[idx];
+}
 function dayOf(iso){ return iso ? String(iso).slice(0,10) : null; }
+
+// Day formatting for the Total panel's period line (#72) — deliberately NOT a
+// `Date` object round-trip: `dayOf()` already hands back a plain "YYYY-MM-DD"
+// string (the `<input type=date>` fields use the same shape), and parsing that
+// through `new Date(...)` would apply the READER's own local timezone to a
+// value that carries none, silently shifting the displayed day near midnight.
+// Splitting the string is the honest read of what it already says.
+const MONTH_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dayParts(iso){
+  const [y, m, d] = iso.split("-");
+  return { d: String(+d), m: MONTH_ABBR[+m - 1], y };
+}
+function fmtDay(iso){ const p = dayParts(iso); return `${p.d} ${p.m} ${p.y}`; }
+// Both ends in full only when the year differs; the month dropped from the
+// start when both ends share one, matching the Task's own worked examples
+// ("1–31 Jul 2026", "23 Jul – 22 Aug 2026").
+function fmtDayRange(fromIso, toIso){
+  if (fromIso === toIso) return fmtDay(fromIso);
+  const a = dayParts(fromIso), b = dayParts(toIso);
+  if (a.y === b.y && a.m === b.m) return `${a.d}–${b.d} ${b.m} ${b.y}`;
+  if (a.y === b.y) return `${a.d} ${a.m} – ${b.d} ${b.m} ${b.y}`;
+  return `${a.d} ${a.m} ${a.y} – ${b.d} ${b.m} ${b.y}`;
+}
 function wallSeconds(r){
   const t = r.timing || {};
   if (!t.created || !t.closed) return null;
@@ -767,8 +1357,34 @@ function waitSeconds(r){
 
 // tooltip
 const TT = $("#tooltip");
+// Keeps the tooltip's own left edge on-screen (#85): now that .tt can carry a
+// genuine explanatory sentence instead of one short phrase, an "i" control
+// sitting in the rightmost tile column would otherwise push it partway off
+// the viewport. TT.offsetWidth is measurable even at opacity:0 (still laid
+// out, just invisible), so this is safe to call before the tip is shown.
+function tipClampLeft(x){
+  const tw = TT.offsetWidth || 0;
+  return Math.max(4, Math.min(x, window.innerWidth - tw - 4));
+}
+// Vertical counterpart to tipClampLeft (#85 rework round 1): a multi-line tip
+// (now realistic — see the .tt white-space:normal change above) opened near
+// the bottom of a short/narrow viewport can run off the bottom of the screen;
+// before this Task every tip was one short line and this never mattered.
+// `below`/`above` are the two candidate `top` values the caller already knows
+// how to compute for its own anchor (cursor position or a node's own box) —
+// this only ever picks whichever one actually fits, flipping the tip above
+// its anchor rather than below, and falls back to a few px from the top edge
+// for the pathological case where neither direction has room.
+function tipClampTop(below, above){
+  const th = TT.offsetHeight || 0;
+  const fitsBelow = below + th <= window.innerHeight - 4;
+  return fitsBelow ? below : Math.max(4, above);
+}
 function tipShow(e, html){ TT.innerHTML = html; TT.style.opacity = 1; tipMove(e); }
-function tipMove(e){ TT.style.left = (e.clientX + 12) + "px"; TT.style.top = (e.clientY + 12) + "px"; }
+function tipMove(e){
+  TT.style.left = tipClampLeft(e.clientX + 12) + "px";
+  TT.style.top = tipClampTop(e.clientY + 12, e.clientY - TT.offsetHeight - 12) + "px";
+}
 function tipHide(){ TT.style.opacity = 0; }
 // Positions the tooltip off the node's own box rather than a cursor position —
 // the path a keyboard focus event has no mouse coordinates to offer bindTip()'s
@@ -777,22 +1393,53 @@ function tipShowAt(node, html){
   const r = node.getBoundingClientRect();
   TT.innerHTML = html;
   TT.style.opacity = 1;
-  TT.style.left = r.left + "px";
-  TT.style.top = (r.bottom + 8) + "px";
+  TT.style.left = tipClampLeft(r.left) + "px";
+  TT.style.top = tipClampTop(r.bottom + 8, r.top - TT.offsetHeight - 8) + "px";
 }
 function bindTip(node, html){
-  node.addEventListener("mousemove", e => tipShow(e, html));
-  node.addEventListener("mouseleave", tipHide);
+  // ARIA tooltip-disclosure (#85 rework round 1): aria-describedby wires THIS
+  // node to the shared #tooltip node (role="tooltip", set once in the markup)
+  // only for the window it is actually showing this node's own tip text — set
+  // right before the tip appears, removed right when it goes away, via the
+  // same show/hide pair every event below already calls. Without this, a
+  // screen-reader user who reaches an .info-btn hears only "More information,
+  // button": the actual explanation (#85's whole point — real coverage/
+  // definition prose moved OUT of plain visible text and into this exact
+  // mechanism) was never announced at all, sighted-only.
+  const showTip = positioner => { node.setAttribute("aria-describedby", "tooltip"); positioner(); };
+  const hideTip = () => { node.removeAttribute("aria-describedby"); tipHide(); };
+  node.addEventListener("mousemove", e => showTip(() => tipShow(e, html)));
+  node.addEventListener("mouseleave", hideTip);
   // Keyboard-focus parity (#62): every bindTip() caller gets this for free.
   // The rule is about the node, not the call site: el() (index.html:671)
   // never sets tabindex, so a plain div/span it produces is not focusable —
   // focus/blur simply never fire there, whatever it is bound to. It fires
   // only where the bound node can itself take focus: linkOrText()'s <a>
-  // (when it returns one, e.g. the repo chip) and a real <button> (the
-  // metric/dimension buttons, the legend chips) genuinely gain a
-  // keyboard-triggered tip here.
-  node.addEventListener("focus", () => tipShowAt(node, html));
-  node.addEventListener("blur", tipHide);
+  // (when it returns one, e.g. the repo chip), a real <button> (the
+  // metric/dimension buttons, the legend chips, and now infoBtn()'s "i")
+  // genuinely gain a keyboard-triggered tip here.
+  node.addEventListener("focus", () => showTip(() => tipShowAt(node, html)));
+  node.addEventListener("blur", hideTip);
+  // Dismissible without moving focus away (#85): a keyboard user who tabbed
+  // to a focusable node with a tip should be able to close it without also
+  // having to tab off — the standard ARIA tooltip-dismiss shape. Harmless on
+  // every existing bindTip() caller too: a keydown only ever fires on a node
+  // that already has focus.
+  node.addEventListener("keydown", e => { if (e.key === "Escape") hideTip(); });
+}
+// Reusable "i" control (#85): the standing mechanism a tile's `sub` hangs its
+// long-form explanation off, instead of growing into a multi-line paragraph.
+// A real <button> — never a `title=` attribute on a span, which a keyboard
+// user can neither focus nor trigger — wired to the same bindTip() every
+// other tip on this page already uses, so it gets mouse hover, keyboard
+// focus and Escape-dismiss for free. #84 and #86 call this directly for
+// their own tiles rather than duplicating the button/bindTip wiring.
+function infoBtn(html){
+  const b = el("button", "info-btn", "i");
+  b.type = "button";
+  b.setAttribute("aria-label", "More information");
+  bindTip(b, html);
+  return b;
 }
 
 // horizontal bar rows into a container
@@ -824,6 +1471,12 @@ function barRows(container, rows, opts){
 // ---------------------------------------------------------------- data load --
 let ALL = [];
 let META = {};
+// Malformed reports quarantined out of ALL by applyData() (#79) — each entry
+// {report, fields}, `fields` the union of mined-field names that failed the
+// schema-type check on that record. Populated once per applyData() call,
+// consumed only by the source-meta line and renderDropWarning() — never by
+// any panel that reads ALL, since a dropped record must count nowhere.
+let DROPPED = [];
 let CUR = [];                 // last filtered rows (so a dimension/metric toggle can re-render one chart)
 // The shared Dimension x Metric control bar (#36) — governs the breakdown block
 // only (#37 trend, #38 by-repository small multiples). Module-level, so a
@@ -940,6 +1593,12 @@ let trendDrag = null;
 // expected to actually clip on a real data set.
 const TREND_PANEL_MAX_H = 240;
 const ISSUE_ROLLUP_PANEL_MAX_H = 320;
+// Issue rollups panel-scoped search (#71) — in-memory only, same durability tier
+// as PANEL_EXPANDED/TASK_GROUP_COLLAPSED above: it narrows this ONE panel's own
+// tile list and is read fresh by renderIssueRollup() on every keystroke; it never
+// enters currentFilter()/passes(), so it can never narrow anything else on the
+// page (#71 point 4, #56's own "visibly filtered" constraint).
+let issueSearchQuery = "";
 // Total panel (#51): same first-guess ergonomic value as the Trend chart it is
 // paired with — the pair is meant to read as two panels of matched height, and
 // the donut's own natural height (~180px) plus a ranked-list row per bucket is
@@ -952,6 +1611,96 @@ const TOTAL_PANEL_MAX_H = 240;
 let DATA_LOADED = false;
 let LOAD_ERROR = "";
 
+// ------------------------------------------------- date-range presets (#65) --
+// Six relative-range chips beside #f-from/#f-to. A chip only ever writes a
+// concrete "YYYY-MM-DD" pair into those two inputs and calls render() — the same
+// path a manual edit of either picker already takes (bindControls()'s own
+// "change" listener, below). No relative state is held anywhere: DATE_PRESETS's
+// own range() is recomputed from "now" every time it is called, both for the
+// click handler and for the active-highlight check on every render(). Defined
+// ahead of bindControls() (which calls renderDateChips() once, for the initial
+// paint) rather than down beside passes() where the rest of the date-filter
+// logic lives, deliberately — DATE_PRESETS is a `const`, and bindControls() runs
+// at module top level the moment its own declaration below is reached, so the
+// preset table must already be initialized by then or that first call would hit
+// the temporal dead zone.
+//
+// All boundaries are UTC (decision 1: dayOf() below — also used by passes(),
+// further down — is String(iso).slice(0,10), i.e. the UTC calendar day of the
+// ISO timestamp), so a chip must agree with that same UTC day, never the
+// browser's local one. Built from getUTC*()/Date.UTC() only; no plain
+// get*()/local Date arithmetic anywhere below.
+function utcDayString(date){
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function utcAddDays(date, n){
+  // Date.UTC(...) construction (rather than mutating an existing Date in place)
+  // keeps this pure and immune to local-timezone contamination.
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + n));
+}
+function utcMondayOf(date){
+  // ISO-8601 week start (decision 2). getUTCDay() is 0=Sunday..6=Saturday;
+  // remap to a 0=Monday..6=Sunday offset before subtracting it off.
+  const dow = (date.getUTCDay() + 6) % 7;
+  return utcAddDays(date, -dow);
+}
+function utcFirstOfMonth(date){
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+}
+
+const DATE_PRESETS = [
+  { label: "Today", range(){
+      const today = utcDayString(new Date());
+      return { from: today, to: today };
+    } },
+  { label: "Last 7 days", range(){
+      const now = new Date();
+      return { from: utcDayString(utcAddDays(now, -6)), to: utcDayString(now) };
+    } },
+  { label: "This week", range(){
+      const now = new Date();
+      return { from: utcDayString(utcMondayOf(now)), to: utcDayString(now) };
+    } },
+  { label: "Last week", range(){
+      const thisMonday = utcMondayOf(new Date());
+      const lastMonday = utcAddDays(thisMonday, -7);
+      const lastSunday = utcAddDays(thisMonday, -1);
+      return { from: utcDayString(lastMonday), to: utcDayString(lastSunday) };
+    } },
+  { label: "This month", range(){
+      const now = new Date();
+      return { from: utcDayString(utcFirstOfMonth(now)), to: utcDayString(now) };
+    } },
+  { label: "All time", range(){ return { from: "", to: "" }; } },
+];
+
+// Rebuilt from scratch on every call (same idempotent shape as renderBdControls()
+// etc. below) — cheap (six buttons) and keeps the active highlight a pure
+// derivation of the two inputs' CURRENT values, never a stored flag, so a hand
+// edit of either picker highlights the matching chip exactly as a click would.
+function renderDateChips(){
+  const box = $("#date-chips");
+  if (!box) return;
+  const cur = { from: $("#f-from").value, to: $("#f-to").value };
+  box.innerHTML = "";
+  DATE_PRESETS.forEach(preset => {
+    const r = preset.range();
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "datechip" + (r.from === cur.from && r.to === cur.to ? " active" : "");
+    btn.textContent = preset.label;
+    btn.addEventListener("click", () => {
+      $("#f-from").value = r.from;
+      $("#f-to").value = r.to;
+      render();
+    });
+    box.appendChild(btn);
+  });
+}
+
 // The controls must be live on BOTH branches of the data.json promise. They used to be
 // bound inside boot(), which runs only after a successful load — so on a failed load
 // "Refresh data" stayed visually enabled but did nothing at all (no POST, no state
@@ -961,6 +1710,11 @@ function bindControls(){
   // repo/role/model moved into the legend, issue removed outright (#53) — the
   // date range is the only field left in the top bar.
   ["#f-from","#f-to"].forEach(s => $(s).addEventListener("change", render));
+  // Presets (#65): paint once here so the chips (and their highlight) are visible
+  // immediately, on both branches of the data.json promise — render() itself only
+  // runs after a successful load or a filter change, but the pickers (and now the
+  // chips beside them) are live before either.
+  renderDateChips();
   $("#reset").addEventListener("click", () => {
     $("#f-from").value = ""; $("#f-to").value = "";
     // Full reset (#53): the date range AND every dimension's legend filter —
@@ -971,6 +1725,13 @@ function bindControls(){
     render();
   });
   $("#rebuild").addEventListener("click", rebuild);
+  // Issue rollups search (#71) — re-renders ONLY that one panel, off the current
+  // top-filter-bar rows (CUR), never a full render(): the search narrows what the
+  // panel lists, it never re-decides what the rest of the page aggregates.
+  $("#issue-search").addEventListener("input", () => {
+    issueSearchQuery = $("#issue-search").value;
+    renderIssueRollup(CUR);
+  });
   $("#rebuild-stop").addEventListener("click", requestStop);
   // Legend header actions (#60): "Show all" clears only the CURRENTLY selected
   // dimension (bdDimension is read fresh at click time, so this stays correct
@@ -1061,18 +1822,43 @@ function boot(d){
 // Filter selections are preserved across a refresh whenever the chosen value still
 // exists in the new data — a rebuild must not silently reset the user's view.
 function applyData(d){
-  ALL = d.reports || [];
+  // Population decided ONCE, here (#74/#73): every panel downstream (tiles,
+  // #count, the trend chart, the total donut, both rollups, the table, the
+  // legend) derives from this one `ALL`, so filtering to Task-typed reports
+  // at this single point is what makes every panel count the same population
+  // — instead of each panel re-deciding it on its own copy of `rows` (the old
+  // #45 arrangement, now redundant — see renderTrend()/renderTotal()). The 11
+  // legacy Issue-typed reports (and anything whose `issue_type` is simply
+  // absent) are excluded here, not silently counted as Tasks; they stay in
+  // `data.json` untouched (#73, raw-first) for any later decision to surface
+  // them deliberately.
+  // Malformed quarantine (#79) happens at this SAME single point, right after the
+  // Task-typed filter above and before anything downstream ever sees ALL: a report
+  // whose mined fields disagree with the schema's declared types is dropped from
+  // the population whole (never per-panel, per #74's own rule — see
+  // malformedFields()'s own comment for why this differs from the typeof fork
+  // #77/#68 rejected).
+  const typed = (d.reports || []).filter(isTask);
+  ALL = [];
+  DROPPED = [];
+  for (const r of typed) {
+    const fields = malformedFields(r);
+    if (fields.length) DROPPED.push({report: r, fields});
+    else ALL.push(r);
+  }
   META = d;
   DATA_LOADED = true;         // from now on an empty page means "no reports", not "no data.json"
 
   const slugs = [...new Set(ALL.map(repoSlug))].sort();
   REPO_COLOR = new Map(slugs.map((s, i) => [s, REPO_PALETTE[i % REPO_PALETTE.length]]));
 
-  // Model values `default`, `inherit` and `null` are real in the live data (#36):
-  // each is its own bucket, `null` normalized to "unspecified" — never dropped and
-  // never merged into a named model.
+  // Current schema: `dispatches[].model` is `{family, id}` (#77) — the breakdown/
+  // legend/palette key is `model.family` (the enum'd half), never the exact `id`
+  // (one family ships under several ids, so keying on `id` would fragment every
+  // bucket). An absent or `null` model is still its own bucket, normalized to
+  // "unspecified" — never dropped and never merged into a named family.
   const modelKeys = [...new Set(ALL.flatMap(r =>
-    (r.dispatches || []).map(d => d.model == null ? "unspecified" : d.model)))].sort();
+    (r.dispatches || []).map(d => d.model == null ? "unspecified" : d.model.family)))].sort();
   MODEL_COLOR = new Map(modelKeys.map((k, i) => [k, REPO_PALETTE[i % REPO_PALETTE.length]]));
 
   const projects = (META.source && META.source.projects) || [];
@@ -1092,18 +1878,94 @@ function applyData(d){
     srcmeta.appendChild(document.createTextNode(" · pipeline #"));
     srcmeta.appendChild(linkOrText(safeUrl(META.pipeline_url), null, String(META.pipeline_id)));
   }
-  srcmeta.appendChild(document.createTextNode(grp + repos + ` · reports: ${ALL.length}`));
+  // The mined total (META.count, the miner's own figure) is reported here, not
+  // a re-derived one — `ALL.length` is the page's own Task-typed, well-formed
+  // population (applyData() above), which can legitimately be smaller since the
+  // mine (#74/#73, #79). Naming both, only when they disagree, keeps this line
+  // honest about the data file it describes without contradicting the panels'
+  // own counts, which describe what is actually shown. The dropped clause (#79)
+  // is appended only when DROPPED is non-empty — same rule #74 already applies
+  // to this whole parenthetical: never claim a count that did not happen.
+  const droppedClause = DROPPED.length ? `, ${DROPPED.length} dropped` : "";
+  const reportsText = (META.count === ALL.length)
+    ? `reports: ${META.count}`
+    : `reports: ${META.count} (${ALL.length} tasks shown${droppedClause})`;
+  srcmeta.appendChild(document.createTextNode(grp + repos + ` · ${reportsText}`));
   // Native `title` rather than bindTip(): applyData() runs again after every rebuild,
   // and re-binding listeners on the same node would stack one per refresh.
   $("#srcmeta").title = projects.length
     ? projects.map(p => `${p.slug} — ${p.reports} ${p.reports === 1 ? "report" : "reports"}`).join("\n")
     : "";
   updateRebuildAvailability();
+  renderDropWarning();
   // repo/issue/role/model selection state used to be restored here (the old
   // top-bar dropdowns, #10/#36) — gone with them (#53): the legend's own
   // BD_HIDDEN sets already survive a data refresh unchanged (module-level,
   // untouched by applyData()), so there is nothing left for this function to
   // preserve across a rebuild.
+}
+
+// The actionable surface for the quarantine above (#79): present ONLY when
+// something was actually dropped (mirrors the source-meta clause's own rule),
+// expanding a per-repository grouping — a fix is per repository, and one
+// group here is one Issue somebody would go file. Idempotent like applyData()
+// itself: innerHTML reset, no listener re-bound (native <details>, no JS
+// open/close state to track).
+function renderDropWarning(){
+  const box = $("#dropwarn");
+  if (!DROPPED.length) {
+    box.hidden = true;
+    box.open = false;
+    return;
+  }
+  box.hidden = false;
+  const n = DROPPED.length;
+  $("#dropwarn-summary-text").textContent =
+    `${n} malformed ${n === 1 ? "report" : "reports"} dropped — click to see which`;
+
+  // Grouped by repository slug (the union of malformed fields per group, plus
+  // every dropped record in it) — never by individual record, since the point
+  // is "which repository needs a fix", not a flat list. A record dropped
+  // before its own `repo` annotation could even be read (repoSlug() degrades
+  // to "—" — see repoSlug()'s own comment) still gets listed, under an
+  // explicit unattributable bucket, rather than silently vanishing.
+  const UNATTRIBUTABLE = " unattributable";
+  const groups = new Map();
+  for (const {report, fields} of DROPPED) {
+    const slug = repoSlug(report);
+    const key = slug === "—" ? UNATTRIBUTABLE : slug;
+    if (!groups.has(key)) groups.set(key, {slug, url: repoUrl(report), fields: new Set(), items: []});
+    const g = groups.get(key);
+    fields.forEach(f => g.fields.add(f));
+    g.items.push(report);
+  }
+
+  const body = $("#dropwarn-body");
+  body.innerHTML = "";
+  [...groups.keys()].sort().forEach(key => {
+    const g = groups.get(key);
+    const card = el("div", "dropgroup");
+    const h = el("h4");
+    if (key === UNATTRIBUTABLE) {
+      h.appendChild(document.createTextNode(`Unattributable (no repo annotation) — ${g.items.length}`));
+    } else {
+      // Link built from the record's own repo.web_url, never a hardcoded base
+      // (AGENTS.md Part 2 §1) — repoUrl() already degrades to "" (unlinked
+      // text) if that record's own annotation is unusable.
+      h.appendChild(linkOrText(g.url, null, g.slug));
+      h.appendChild(document.createTextNode(` — ${g.items.length}`));
+    }
+    card.appendChild(h);
+    card.appendChild(el("div", "dropfields", "malformed: " + [...g.fields].sort().join(", ")));
+    const ul = el("ul");
+    g.items.forEach(report => {
+      const li = el("li");
+      li.appendChild(linkOrText(issueUrl(report, report.task), null, `#${report.task}`));
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+    body.appendChild(card);
+  });
 }
 // Repo slug first, then Issue iid numerically, "no Issue" last within its repo.
 function cmpIssueKey(a, b){
@@ -1256,9 +2118,11 @@ function bdMetricTip(metric, dimension){
 
 // Bucket key for one (report[, dispatch]) pair under a dimension. `d` is unused for
 // "repo" and required for "model"/"role"/"stage"'s own tokens metric (breakdownSeries()
-// only calls this from inside the branch that has one). Model `null` is a real bucket
-// ("unspecified"), never dropped and never merged into a named model (#36); a
-// dispatch with no role is skipped by the caller. Stage's own key (#49) reuses the
+// only calls this from inside the branch that has one). Model's key is `model.family`
+// (#77 — the current schema's `dispatches[].model` is `{family, id}`, never a plain
+// string); an absent/`null` model is still a real bucket ("unspecified"), never
+// dropped and never merged into a named family; a dispatch with no role is skipped
+// by the caller. Stage's own key (#49) reuses the
 // SAME pinned ROLE_STAGE map the tokens branch below uses, so a dispatch's tokens
 // always land on one stage consistently; a role outside that map (e.g. tech-writer)
 // lands in the SAME explicit "other" bucket — never silently dropped, and never a
@@ -1271,7 +2135,7 @@ function bdKeyOf(dimension, r, d){
   if (dimension === "repo")  return repoSlug(r);
   if (dimension === "role")  return d.role || null;
   if (dimension === "stage") return ROLE_STAGE[d.role] || (d.role ? "other" : null);
-  return d.model == null ? "unspecified" : d.model;
+  return d.model == null ? "unspecified" : d.model.family;
 }
 const bdLabelOf = (dimension, key) => dimension === "repo" ? repoShort(key) : key;
 function bdColorOf(dimension, key){
@@ -1522,12 +2386,11 @@ function bdLegendPasses(r){
 // dimension's hidden set, exactly like every other panel on the page.
 function bdLegendRows(){
   const f = currentFilter();
-  return ALL.filter(r => {
-    const d = dayOf(r.timing && r.timing.closed);
-    if (f.from && d && d < f.from) return false;
-    if (f.to   && d && d > f.to)   return false;
-    return BD_DIMENSIONS.every(([dim]) => dim === bdDimension || bdRowPasses(dim, r));
-  });
+  // Date leg routed through the SAME passesDateBound() passes() itself uses (#93
+  // rework r1) — this used to carry its own independent copy of the pre-#93 bug,
+  // which is exactly the "second filtering path" the Task's own "Done when" forbids.
+  return ALL.filter(r => passesDateBound(r, f)
+    && BD_DIMENSIONS.every(([dim]) => dim === bdDimension || bdRowPasses(dim, r)));
 }
 
 // The shared control bar itself: two independent renderToggle() groups (#36's own
@@ -1644,11 +2507,35 @@ function currentFilter(){
   // date range is the only field the top bar still owns.
   return { from: $("#f-from").value, to: $("#f-to").value };
 }
-function passes(r, f){
+// The ONE place that decides whether a report's closing day satisfies the current
+// date bound (#93, and its bdLegendRows() twin closed at rework r1) — every caller
+// that needs the date leg of the filter (passes() below, bdLegendRows()) goes
+// through this, never re-deriving the comparison itself: two independently-correct
+// copies is exactly how the bdLegendRows() gap outlived the original #93 fix.
+function passesDateBound(r, f){
   const d = dayOf(r.timing && r.timing.closed);
-  if (f.from && d && d < f.from) return false;
-  if (f.to   && d && d > f.to)   return false;
-  return bdLegendPasses(r);
+  // A report with no closing day cannot satisfy a BOUNDED range — it is not a member
+  // of one. Only excluded when a bound is actually set: with neither bound set (the
+  // page's own "all time" default) `d === null` never trips either guard below, so
+  // an undated report stays visible exactly as before this fix.
+  if ((f.from || f.to) && d === null) return false;
+  if (f.from && d < f.from) return false;
+  if (f.to   && d > f.to)   return false;
+  return true;
+}
+function passes(r, f){
+  return passesDateBound(r, f) && bdLegendPasses(r);
+}
+
+// Count of ALL reports the date-range exclusion above (passes()) shut out for having
+// no closing day at all — for the #count line's own honesty (#93), never a second
+// filtering path: this never changes which rows are visible, only what the line says
+// about why. Every OTHER leg of the filter must still pass (bdLegendPasses()) — a
+// raw count of every undated report in ALL would double-count ones the legend already
+// hides for its own reasons. Zero whenever neither bound is set, by construction.
+function undatedExcludedCount(f){
+  if (!f.from && !f.to) return 0;
+  return ALL.filter(r => dayOf(r.timing && r.timing.closed) === null && bdLegendPasses(r)).length;
 }
 
 // ------------------------------------------------------ rebuild button (D5) --
@@ -1676,7 +2563,33 @@ function setRebuildState(text, cls){
   // `text` is either a plain string (the common case) or an array of strings/nodes
   // (#17: the "updated" message embeds a real pipeline link) — replaceChildren()
   // accepts either shape, turning a bare string into one text node.
-  n.replaceChildren(...(Array.isArray(text) ? text : [text]));
+  const parts = Array.isArray(text) ? text : [text];
+  n.replaceChildren(...parts);
+  // #98: once a rebuild is live the slot is fixed-width and single-line (CSS
+  // `.grow.rb-live .rbstate`), so a message longer than that width is clipped —
+  // mirror the full text into `title` unconditionally (idle text is always short
+  // enough to fit anyway, so this is a harmless no-op there) so nothing is ever
+  // silently lost, reachable on hover. A part is either a plain string or a real
+  // node (the embedded pipeline link in the "updated: …" success message, #17);
+  // both expose their text via `textContent`, a string just needs the property
+  // spelled out by hand first since it has none of its own.
+  n.title = parts.map(p => (typeof p === "string") ? p : p.textContent).join("");
+}
+// #98 rework r1: flips the rebuild status area from `master`'s original idle shape
+// (auto-width `#rebuild-state`, `#rebuild-pipeline-link`/`#rebuild-stop` still
+// `hidden`, i.e. costing nothing) into the reserved-slot shape the rest of a
+// rebuild cycle needs to stay jump-free — ONCE, the instant a rebuild genuinely
+// starts (called from rebuild() right after its own config/no-op guards, before
+// anything is shown), and never back again: review round 1 found that reserving
+// the slot unconditionally (the r0 shape) made `.filters` permanently taller at
+// some viewports even with no rebuild ever run, which `master` never did — a
+// regression, not the fix asked for. Idempotent (`classList.add`/`el.hidden =
+// false` are both safe to repeat), so a second rebuild in the same page load is a
+// no-op call that simply confirms the slot is already reserved from the first.
+function enterRebuildLive(){
+  $(".filters .grow").classList.add("rb-live");
+  $("#rebuild-pipeline-link").hidden = false;
+  $("#rebuild-stop").hidden = false;
 }
 // The pipeline link and "stop waiting" control are the human's own way to resolve
 // what the page cannot (#10) — but the two have different lifecycles, not one shared
@@ -1690,8 +2603,18 @@ function setRebuildState(text, cls){
 // can never hide the link while its own message still tells the user to go check it
 // (#21 rework r2 — that mismatch was the bug).
 function showRebuildControls(link, stop){
-  $("#rebuild-pipeline-link").hidden = !link;
-  $("#rebuild-stop").hidden = !stop;
+  // #98: every call site is reached only after enterRebuildLive() has already run
+  // (rebuild()'s very first steps once a real cycle starts), so both controls are
+  // already un-hidden and in the flow here — this function only ever enables/
+  // disables from then on (reused from #60's own "always rendered, only enable/
+  // disable" shape), never inserts/removes them again. `#rebuild-stop` is a real
+  // <button>, so the native `disabled` state (already styled, `button.reset:
+  // disabled`) is enough. `#rebuild-pipeline-link` is an <a>, which has no native
+  // disabled state, so the toggle is a CSS class instead (`.rblink.off`,
+  // `visibility:hidden` — keeps its reserved layout width and is skipped in tab
+  // order the same way `disabled` is).
+  $("#rebuild-pipeline-link").classList.toggle("off", !link);
+  $("#rebuild-stop").disabled = !stop;
 }
 // #21: the live pipeline-status poll. `read_token` is optional in the `rebuild`
 // block (#20's envelope contract, never widened here), so its absence is a normal,
@@ -1735,6 +2658,12 @@ async function rebuild(){
     setRebuildState("rebuild not configured on this deployment");
     return;
   }
+  // #98 rework r1: a real cycle is now actually starting — switch the status area
+  // into its reserved-slot shape here, once, before the first state it must hold
+  // for (`starting rebuild…` itself) ever renders. Never called from the two guard
+  // clauses above (no config, or a stray click while already rebuilding): neither
+  // is a real cycle, so idle stays idle and costs nothing (review round 1).
+  enterRebuildLive();
   rebuilding = true;
   stopRequested = false;
   $("#rebuild").disabled = true;
@@ -1757,6 +2686,15 @@ async function rebuild(){
     // here is now a real, observed failure, not a guess.
     if (!resp.ok){
       setRebuildState(`failed to start: trigger returned HTTP ${resp.status} — use Run pipeline in GitLab`, "err");
+      // #98 rework r2 (QA): enterRebuildLive() already un-hid both controls before
+      // this POST ever went out — every OTHER terminal path in this function
+      // reconciles them via showRebuildControls() on its own way out, and a
+      // trigger-failure return is no different: with no pipeline to point at (this
+      // request never even got a pipeline id), neither control belongs on screen.
+      // `false,false` never touches `.grow.rb-live`'s own reserved width (only
+      // `showRebuildControls`'s callers ever add/remove that class, and none of
+      // them do here), so the geometry landed in rework r1 is untouched.
+      showRebuildControls(false, false);
       $("#rebuild").disabled = false; rebuilding = false;
       return;
     }
@@ -1769,6 +2707,10 @@ async function rebuild(){
       // all, and nothing below has anything to poll — reported as a failure rather
       // than silently falling back to the old generic behaviour.
       setRebuildState("failed to start: trigger response carried no pipeline id — use Run pipeline in GitLab", "err");
+      // #98 rework r2 (QA): same reconciliation as the `!resp.ok` branch above —
+      // this response never yielded a usable pipeline id either, so there is
+      // nothing for the link/stop controls to point at or wait on.
+      showRebuildControls(false, false);
       $("#rebuild").disabled = false; rebuilding = false;
       return;
     }
@@ -1776,6 +2718,11 @@ async function rebuild(){
     // Unlike the poll below, THIS is a fact the browser actually observed (the fetch
     // itself was rejected before anything crossed the wire) — it stays a hard failure.
     setRebuildState("failed to start: " + err.message + " — use Run pipeline in GitLab", "err");
+    // #98 rework r2 (QA): same reconciliation — a rejected fetch never reached a
+    // pipeline id either (a prior cycle's own stale link/text must not survive a
+    // fresh failed attempt, and "Stop waiting" must not sit there enabled with
+    // nothing actually in flight to stop).
+    showRebuildControls(false, false);
     $("#rebuild").disabled = false; rebuilding = false;
     return;
   }
@@ -1897,16 +2844,27 @@ function render(){
   // Nothing ever loaded (initial fetch failed): drawing the ordinary empty state would
   // claim "no reports" for what is really "no data.json" — repaint the failure instead.
   if (!DATA_LOADED){ showLoadError(); return; }
+  // Active-chip highlight is derived fresh from the pickers on every render (#65
+  // decision: never stored) — this covers a chip click (which calls render()
+  // itself, below) and a hand edit of either picker (bindControls()'s own
+  // "change" listener also calls render()) through the identical path.
+  renderDateChips();
   const f = currentFilter();
   const rows = ALL.filter(r => passes(r, f));
   CUR = rows;
-  $("#count").innerHTML = `<b>${rows.length}</b> of ${ALL.length} tasks`;
+  // Never a stray "· 0 undated, excluded by the date range" on a fully-dated mine or
+  // with neither bound set (rule 4, the same honesty convention as the Cost / task
+  // tile's own "Unpriceable —" clause) — appended only when there is a gap to explain.
+  const undated = undatedExcludedCount(f);
+  $("#count").innerHTML = `<b>${rows.length}</b> of ${ALL.length} tasks`
+    + (undated ? ` · ${undated} undated, excluded by the date range` : "");
   // Dimension-button badges (#60): a legend click below only ever touches
   // BD_HIDDEN[bdDimension] (the dimension currently on screen), but every
   // OTHER dimension's own badge must stay honest too — renderBdControls()
   // rebuilds both toggle groups from BD_HIDDEN fresh, same idempotent
   // rebuild-from-scratch shape as every other render() call below.
   renderBdControls();
+  renderPopulation();
   renderTiles(rows);
   renderPipeChart(rows);
   renderBdLegend();
@@ -1917,48 +2875,410 @@ function render(){
   renderTasks(rows);
 }
 
+// The population facts for one walked/kept pair (#103, reworked r1 — MR !92
+// thread 1): "N tasks total", "M with a report", an optional "K with
+// dispatches (task-typed reports only)" (#101/#106) and, when there is a real
+// gap, a "% covered" fact — returned as an ARRAY, never a pre-joined string,
+// so both call sites below (the aggregate line and the per-repository
+// restatement in renderRepoRollup()) stay identical BY CONSTRUCTION (the r1
+// defect this already guards against: a hand-duplicated per-repo template had
+// silently dropped the "% covered" fact — #106 would have repeated it here
+// otherwise). The "(task-typed reports only)" clause (#106) names the
+// population the dispatch figure walks, right next to that figure, because a
+// reader reconciling it against a raw report-side walk needs to know WHAT was
+// counted, not another number (Issue #102: a direct walk found 60 more
+// dispatch-bearing records than the page, all of them attached to an Issue
+// rather than a Task). It is a plain constant, not a computed value —
+// `dispatched` is read from `ALL`, which applyData() already filters to
+// Task-typed records (#74) before this function ever sees it — so the clause
+// stays true under every repo/date filter by construction, never by
+// coincidence, and is folded into the SAME fact rather than a separate one so
+// it can never be shown detached from the figure it describes. `dispatched`
+// is optional (omitted/null skips the whole fact, clause included) so a
+// caller with nothing to say about dispatches — none exists today — need not
+// pass a fabricated value.
+function populationFacts(walked, kept, dispatched){
+  const facts = [`${walked} tasks total`, `${kept} with a report`];
+  if (dispatched != null) facts.push(`${dispatched} with dispatches (task-typed reports only)`);
+  if (walked > kept) facts.push(`${Math.round(100 * kept / Math.max(1, walked))}% covered`);
+  return facts;
+}
+
+// The population line (#103): the ONE line #101/#106 append a further clause
+// into rather than adding a second line beside it. Sums build.py's own
+// `tasks_walked`/`tasks_kept` per-project counts (never re-derived from
+// `reports`/`ALL`, which already hold the KEPT population only, #74) — the
+// walked-but-not-kept Tasks this line exists to surface are, by definition,
+// never in `ALL` at all. Restricted to repositories the repo legend currently
+// shows (BD_HIDDEN.repo — the SAME set bdRowValues("repo", r) reads elsewhere,
+// #53), so hiding a repo there also shrinks this line; deliberately NOT
+// restricted by the date-range filter, since a report-less Task carries no
+// `timing.closed` to filter by. Hidden outright on a data.json that predates
+// #103 (no project carries the two counts) rather than claiming a false zero.
+// The "with dispatches" fact (#101) is a DIFFERENT source than walked/kept —
+// build.py's own per-project counts know nothing about dispatches — so it is
+// read from the actual mined records (`ALL`) instead, filtered to the SAME
+// visible-repo set and, like walked/kept, deliberately NOT restricted by the
+// date-range/legend filter (a dispatch-less Task still belongs in this
+// population statement regardless of when it closed or what else is hidden).
+function renderPopulation(){
+  const box = $("#population-line");
+  if (!box) return;
+  const projects = (META.source && META.source.projects) || [];
+  const visible = projects.filter(p => !BD_HIDDEN.repo.has(p.slug));
+  if (!visible.some(p => typeof p.tasks_walked === "number")){
+    box.hidden = true;
+    return;
+  }
+  let walked = 0, kept = 0;
+  visible.forEach(p => {
+    walked += p.tasks_walked || 0;
+    kept += p.tasks_kept || 0;
+  });
+  const visibleSlugs = new Set(visible.map(p => p.slug));
+  const dispatched = ALL.filter(r => visibleSlugs.has(repoSlug(r)) && (r.dispatches||[]).length > 0).length;
+  box.textContent = populationFacts(walked, kept, dispatched).join(", ");
+  box.hidden = false;
+}
+
+// Summary tiles (#66 restructure, count updated by #86): sixteen tiles in two
+// labeled blocks — eight TOTALS (plain sums/counts) and eight AVERAGES
+// (medians, except Waited — see below). `rows` is already the Task-typed
+// population (#74); this function does NOT re-filter it.
 function renderTiles(rows){
   const disp = rows.reduce((a,r)=> a + (r.dispatches||[]).length, 0);
   let tokens = 0, tokKnown = false;
   rows.forEach(r => (r.dispatches||[]).forEach(d => { if (d.tokens != null){ tokens += d.tokens; tokKnown = true; } }));
-  let pOk=0, pAll=0;
-  rows.forEach(r => (r.pipelines||[]).forEach(p => { pAll++; if (p.status==="success") pOk++; }));
+
+  // Token composition + Cost total (#84): both derive from the SAME
+  // computeTokenStats() pass, over the same `rows`/`disp` population as
+  // every other Totals tile — see that function's own header for the
+  // volume-vs-cost population split.
+  const tokStats = computeTokenStats(rows);
+
   const commits = rows.reduce((a,r)=> a + ((r.code&&r.code.commits)||0), 0);
   const added = rows.reduce((a,r)=> a + ((r.code&&r.code.loc_added)||0), 0);
   const removed = rows.reduce((a,r)=> a + ((r.code&&r.code.loc_removed)||0), 0);
   const tests = rows.reduce((a,r)=> a + ((r.code&&r.code.tests_added)||0), 0);
-  // Execution time (#151): averaged only over reports that HAVE stage_seconds —
-  // a report without it is skipped entirely, never folded in as a 0 (that would
-  // silently pull the average down and misrepresent reports with no telemetry).
-  const execs = rows.map(executionSeconds).filter(v => v != null);
-  const avgExec = execs.length ? execs.reduce((a,b)=>a+b,0)/execs.length : null;
   const parks = rows.reduce((a,r)=> a + (((r.timing||{}).awaiting_answer||{}).parks||0), 0);
-  const revProb = rows.reduce((a,r)=> a + reviewProblemsOf(r), 0);
-  const qaProb  = rows.reduce((a,r)=> a + qaProblemsOf(r), 0);
   const repos = new Set(rows.map(repoSlug)).size;
 
-  const tiles = [
+  // Problems found: review threads and QA bugs are two DIFFERENT populations
+  // (review is non-null on far more Tasks than qa is) — a single "problems per
+  // task" figure would divide them by one shared, dishonest denominator, so
+  // each rate carries its own coverage count.
+  const revProb = rows.reduce((a,r)=> a + reviewProblemsOf(r), 0);
+  const qaProb  = rows.reduce((a,r)=> a + qaProblemsOf(r), 0);
+  const revCovered = rows.filter(r => r.review != null).length;
+  const qaCovered  = rows.filter(r => r.qa != null).length;
+
+  const totals = [
     ["Tasks", rows.length, repos ? `repos: ${repos}` : ""],
     ["Dispatches", disp, parks ? `parks: ${parks}` : ""],
-    ["Tokens", tokKnown ? fmtTokens(tokens) : "—", tokKnown ? "" : "no data"],
-    ["Pipelines", pAll, pAll ? `${Math.round(100*pOk/pAll)}% successful` : ""],
-    ["Problems found", revProb + qaProb, `review ${revProb} · QA ${qaProb}`],
-    ["Commits", commits, `tests: +${tests}`],
+    // Composition (#84): a DOM node, not a string, in the array's optional
+    // 5th slot — block() below appends it after the .sub line. tokenCompositionNode()
+    // returns null on an empty/no-split mine, so nothing extra renders then.
+    // Composition caption (#94): tokenCompositionCaption() states in prose
+    // which share drives the bar's own widths, plus both coverage counts —
+    // read into this tile's existing tooltip below rather than a second
+    // visible line; see tokenCompositionNode()'s own header comment for why.
+    ["Tokens", tokKnown ? fmtTokens(tokens) : "—", tokKnown ? "" : "no data",
+      "Composed from dispatches with a full token split (cache_write includes its "
+      + "cache_write_1h subset — never a separate segment); NOT extrapolated to a "
+      + "dispatch missing that split. Cost shares reuse the Cost tile's own rate table "
+      + `(rates as of ${RATE_DATE}); ${RATE_SOURCE_NOTE}.`
+      + (tokenCompositionCaption(tokStats, disp) ? ` Bar widths: ${tokenCompositionCaption(tokStats, disp)}.` : ""),
+      tokenCompositionNode(tokStats)],
+    // #85 fix 2: the sub used to show ONLY the two rates with their coverage
+    // counts in parentheses — `review 1.99/task (574) · QA 0.09/task (201)` —
+    // which reads as if 574 and 201 were the counts being summed to the
+    // headline (774, not 1162), even though the arithmetic underneath was
+    // always right (revProb + qaProb, exactly the headline). Show the two
+    // COUNTS that actually sum to the headline instead; the rates and their
+    // coverage denominators move into the tooltip, available but no longer
+    // sitting where a reader expects a count.
+    ["Problems found", revProb + qaProb,
+      `review ${revProb} · QA ${qaProb}`,
+      `review ${revCovered ? (revProb/revCovered).toFixed(2) : "—"}/task over ${revCovered} covered · `
+      + `QA ${qaCovered ? (qaProb/qaCovered).toFixed(2) : "—"}/task over ${qaCovered} covered`],
+    ["Commits", commits, ""],
     ["Lines of code", `+${fmtNum(added)}`, `−${fmtNum(removed)}`],
-    // Execution time (#151, redefined #35), NOT wall-clock: sum of EXECUTION_STAGES
-    // seconds only — "ready" (queued/admissible) and "awaiting-answer" (parked on
-    // the user) are queue time, not work, exactly like "backlog" already was.
-    // The wall-clock figure still lives per-task and per-Issue, explicitly labeled.
-    ["Avg execution time", fmtDur(avgExec), "sum of planning + impl + tests + review + verify"],
+    ["Tests added", tests, ""],
+    // Cost (#84, replaces the Pipelines tile — the pipeline chart further
+    // down the page already carries that number with more detail). The
+    // coverage caption sits in `sub` (VISIBLE beside the number, never
+    // behind the "i") — the one caption this Task marks non-negotiable —
+    // while the rate-table explanation moves into the tooltip, same split
+    // "Cost / task" already uses in the Averages block below.
+    // Cost-gap reason (#104): the coverage pct alone reads as "the rest is
+    // just uncounted" — it never says the 18-dispatch gap is two unrelated
+    // causes (one that vanishes from THIS denominator alone). costGapText()
+    // appends the same "reason: N" clause renderRepoRollup()'s own model-
+    // coverage caption uses, omitted entirely when there is nothing to
+    // report (a fully-priceable filter).
+    ["Cost", tokStats.priceableDisp ? fmtCost(tokStats.costTotal) : "—",
+      tokStats.priceableDisp
+        ? `covers ${tokStats.priceableDisp}/${disp} dispatches (${Math.round(100*tokStats.priceableDisp/disp)}%)`
+          + (costGapText(tokStats) ? ` (${costGapText(tokStats)})` : "")
+          + ` · rates as of ${RATE_DATE}`
+        : "no data",
+      `Rates: ${RATE_SOURCE_NOTE}.`],
   ];
-  const box = $("#tiles"); box.innerHTML = "";
-  tiles.forEach(([k,v,sub]) => {
-    const t = el("div","tile");
-    t.appendChild(el("div","k",k));
-    t.appendChild(el("div","v", String(v)));
-    if (sub) t.appendChild(el("div","sub", sub));
-    box.appendChild(t);
+
+  // Tokens / task: median over tasks where EVERY dispatch carries a non-null
+  // tokens figure — a partially-covered task is excluded whole, never summed
+  // over its known dispatches only (that would under-report it and drag the
+  // median down). Coverage is the headline of this tile's sub, not a footnote:
+  // on a schema that writes tokens:null for an unmeasured dispatch, most tasks
+  // are typically NOT fully covered.
+  const perTaskTokens = rows
+    .filter(r => (r.dispatches||[]).length && (r.dispatches||[]).every(d => d.tokens != null))
+    .map(r => r.dispatches.reduce((a,d)=>a+d.tokens,0));
+
+  // Cost / task (#69): the SAME all-or-nothing exclusion as "Tokens / task"
+  // above, extended to price — a task counts only when EVERY one of its own
+  // dispatches is priceable (dispatchCost() non-null: full token split AND a
+  // resolvable model.family), never summed over the dispatches that happen to
+  // price. A schema with no split at all, or a mine dominated by an
+  // unresolvable family, leaves this at zero coverage — an honest absence
+  // (rendered "—" below), never a guessed total or a $0.
+  const perTaskCost = rows
+    .filter(r => (r.dispatches||[]).length && (r.dispatches||[]).every(d => dispatchCost(d) != null))
+    .map(r => r.dispatches.reduce((a,d)=>a+dispatchCost(d),0));
+
+  // Legitimately dispatch-less tasks (#101, widened #109): a Task that
+  // shipped a decision instead of a diff — or an Architect-executed tracker
+  // repair that never dispatched a role — carries an EMPTY dispatches[] by
+  // design. It has no token/cost figure and never can, so it never enters
+  // perTaskTokens/perTaskCost above (both already require dispatches.length
+  // > 0, so the AVERAGE itself is unaffected by this Task). It still counts
+  // as COVERED in the "covers N/M tasks" captions below, because nothing
+  // about it is missing. Two independent signals decide "legitimate", never
+  // one alone: non-null `outcome` (kekrop-task-report/1, settable only when
+  // code.commits is 0 — {"value":"no-change"} or {"value":"absorbed",...})
+  // covers the no-diff case, but #35/#36/#42/#254 ran with no dispatches yet
+  // DO carry commits and a merged MR, so `outcome` can never be set for them
+  // — `outcome` alone would permanently misclassify a genuinely dispatch-less
+  // Task as a data loss. `dispatchesUnavailable.reason === "no-dispatches"`
+  // is the producer's own declaration that this Task legitimately had none;
+  // every OTHER reason (`attribution-unresolvable`,
+  // `dispatch-interrupted-unreadable`) — or no `dispatchesUnavailable` at all
+  // — means dispatches happened and the record was lost, and stays uncovered
+  // on purpose. No hardcoded iid, no branch-name heuristic — these two
+  // declared fields alone decide.
+  const dispatchlessLegit = rows.filter(r => !(r.dispatches||[]).length
+    && (r.outcome != null || (r.dispatchesUnavailable != null && r.dispatchesUnavailable.reason === "no-dispatches"))).length;
+
+  // Cost/task coverage REASON (#82): dispatchCost() gates on two independent
+  // things — a full token split, and a model that resolves to a rate — so a
+  // caption that named only one of them would be a true sentence that
+  // misleads (task rule 2). Computed once over EVERY dispatch in `rows`
+  // (the same population perTaskCost is filtered from), never a re-filtered
+  // slice, so the two counts below explain the whole "covers N/M tasks" gap,
+  // not just part of it. `modelBlocked` also catches the vanishingly rare
+  // negative cache_write_1h remainder dispatchCost() refuses (see its own
+  // comment) — that dispatch has a full split and a resolving model, so it is
+  // not a "split" gap, and calling it a "model" gap is the closer of the two
+  // true statements available.
+  let costDispTotal = 0, costSplitKnown = 0, costPriceable = 0;
+  rows.forEach(r => (r.dispatches||[]).forEach(d => {
+    costDispTotal++;
+    if (hasFullTokenSplit(d)) costSplitKnown++;
+    if (dispatchCost(d) != null) costPriceable++;
+  }));
+  const noSplit = costDispTotal - costSplitKnown;
+  const modelBlocked = costSplitKnown - costPriceable;
+  // A task with an EMPTY dispatches[] excludes it from perTaskCost (below)
+  // without contributing a single dispatch to the two counters above — the
+  // dispatch-level reasons above have nothing to say about it (rework r1, MR
+  // !83 thread 2: this is the case that produced a dangling "unpriceable
+  // dispatches — · rates as of ..." with no reason at all). Named as its own,
+  // task-counted cause rather than folded into either dispatch count.
+  // #101/#109: a LEGITIMATELY dispatch-less task (dispatchlessLegit above) is
+  // covered now, not a gap — only the ones that stay OUTSIDE that numerator
+  // (dispatchlessLegit's own negation, not merely `outcome == null`) still
+  // belong in this reason count, so this stays in step with the coverage
+  // captions below.
+  const noDispatches = rows.filter(r => !(r.dispatches||[]).length
+    && !(r.outcome != null || (r.dispatchesUnavailable != null && r.dispatchesUnavailable.reason === "no-dispatches"))).length;
+
+  // Rework (#85 fix 3): `kind` is the enum initial|rework (required on every
+  // dispatch), so this is a plain equality test — never the old split-on-"-"
+  // heuristic. The headline used to be the share of DISPATCHES whose kind is
+  // "rework" — a fact about dispatch traffic nobody can act on. Report the
+  // share of TASKS that needed at least one rework round instead: a quality
+  // signal a reader can respond to. reworkTasks/rows.length is the new
+  // headline; knownTokDisp/reworkTokens are kept only for the token-share
+  // explanation, now demoted to the tooltip.
+  let reworkTokens = 0, knownTokDisp = 0, reworkTasks = 0;
+  rows.forEach(r => {
+    let taskHasRework = false;
+    (r.dispatches||[]).forEach(d => {
+      if (d.kind === "rework") taskHasRework = true;
+      if (d.tokens != null){ knownTokDisp += d.tokens; if (d.kind === "rework") reworkTokens += d.tokens; }
+    });
+    if (taskHasRework) reworkTasks++;
   });
+
+  // Execution time (#151, redefined #35), NOT wall-clock: sum of EXECUTION_STAGES
+  // seconds only — "ready" (queued/admissible) and "awaiting-answer" (parked on
+  // the user) are queue time, not work, exactly like "backlog" already was. A
+  // report without stage_seconds is skipped entirely, never folded in as a 0.
+  const execs = rows.map(executionSeconds).filter(v => v != null);
+  // Waited reuses the page's own waitSeconds() (NON_EXECUTION_STAGES) — never a
+  // second definition of queue time. Shown as a MEAN, not a median: its median
+  // sits near zero (most tasks barely wait) and would report nothing.
+  const waits = rows.map(waitSeconds).filter(v => v != null);
+
+  const covSub = (n, total) => n < total ? `covers ${n}/${total}` : "";
+
+  // Lines of code / task, Pipelines / task, Commits / task (#86): three more
+  // medians, following #66's rule verbatim — median not mean, coverage stated
+  // in the sub, and a Task whose relevant field was never measured is
+  // excluded from that tile's denominator whole, never counted as a zero.
+  // Exclusion is checked per FIELD, never merely on `r.code`/`r.pipelines`
+  // being present: `code` is one JSON object, but its own sibling counts have
+  // not always all arrived together on every report ever written (an older
+  // report can carry `commits` without `loc_added`/`loc_removed`, or vice
+  // versa) — so LOC's own denominator and Commits' own denominator are two
+  // different populations even though both read the same `code` object.
+  // Checking `!= null` on the SPECIFIC field each tile needs — never on the
+  // object as a whole — is what keeps the two counts honest and independent.
+  const perTaskLoc = rows
+    .filter(r => r.code != null && r.code.loc_added != null && r.code.loc_removed != null)
+    .map(r => ({ added: r.code.loc_added, removed: r.code.loc_removed }));
+  const perTaskCommits = rows
+    .filter(r => r.code != null && r.code.commits != null)
+    .map(r => r.code.commits);
+  // Pipelines / task: `pipelines` is nullable at the top level (never
+  // measured for that Task at all) but an empty array IS a measured "zero
+  // runs" — only `null` is excluded from the denominator; an empty array
+  // counts as a genuine 0 in the median, never dropped.
+  const perTaskPipes = rows
+    .filter(r => r.pipelines != null)
+    .map(r => r.pipelines.length);
+
+  const averages = [
+    // #101/#109: the caption's numerator adds `dispatchlessLegit` — a Task
+    // with no dispatches at all counts as covered when `dispatchlessLegit`'s
+    // own two-signal gate holds (see its definition above: non-null
+    // `outcome` OR `dispatchesUnavailable.reason === "no-dispatches"`) —
+    // while the median (perTaskTokens) stays untouched, since such a Task
+    // has nothing to sum in the first place.
+    ["Tokens / task", perTaskTokens.length ? fmtTokens(median(perTaskTokens)) : "—",
+      `covers ${perTaskTokens.length + dispatchlessLegit}/${rows.length} tasks`],
+    // Cost / task (#69, caption shortened by #85 fix 1; reasons moved into
+    // the tooltip by #82 rework r3, merge with #85 — MR !83 unparked round):
+    // "covers N/M tasks" and the rate date stay in the open per #85's own
+    // rule — a coverage statement that changes how the dollar figure should
+    // be read is not explanation (most tasks are typically NOT fully
+    // priceable, and a stale-looking rate date needs to be visible to be
+    // checked). Everything that only explains WHY the gap exists — the rate
+    // table's own family-vs-id caveat (#85's own move) AND #82's three named
+    // reasons (task rule 2: a full token split and a resolving model are two
+    // independent gates, naming only one would mislead) — lives in the SAME
+    // tooltip #85 already introduced, appended as a further sentence, never a
+    // second `i`/tooltip mechanism. The reason sentence is appended only when
+    // there is a gap to explain (rule 4: never a stray "Unpriceable —" on a
+    // fully-normalized mine), and each count is singular/plural exactly like
+    // this file's own `covNoun` convention — explicit "N === 1 ? singular :
+    // plural", never a bare `+ "s"` concatenation (that bare form is Task
+    // #89's own separate, pre-existing "dispatchs" defect, not reintroduced
+    // here).
+    // #101/#109: same numerator addition as "Tokens / task" above — a
+    // legitimately dispatch-less Task (per `dispatchlessLegit`'s own
+    // two-signal gate: non-null `outcome` OR
+    // `dispatchesUnavailable.reason === "no-dispatches"`) is covered here
+    // too, and is never counted among the "no dispatches" reason below (that
+    // count is now defective-only, so the two stay in step).
+    ["Cost / task", perTaskCost.length ? fmtCost(median(perTaskCost)) : "—",
+      `covers ${perTaskCost.length + dispatchlessLegit}/${rows.length} tasks · rates as of ${RATE_DATE}`,
+      `Rates: ${RATE_SOURCE_NOTE}.`
+      + (() => {
+          const parts = [
+            noSplit      ? `no token split: ${noSplit} ${noSplit === 1 ? "dispatch" : "dispatches"}` : "",
+            modelBlocked ? `model unresolved: ${modelBlocked} ${modelBlocked === 1 ? "dispatch" : "dispatches"}` : "",
+            noDispatches ? `no dispatches: ${noDispatches} ${noDispatches === 1 ? "task" : "tasks"}` : "",
+          ].filter(Boolean);
+          return parts.length ? ` Unpriceable — ${parts.join(", ")}.` : "";
+        })()],
+    // Rework (#85 fix 3): headline is now the share of TASKS needing at least
+    // one rework round (reworkTasks/rows.length), not the share of dispatches
+    // — see the computation above for why. The sub keeps the counts that
+    // reconcile the percentage ("covers" the same role Cost/task's coverage
+    // line plays: it tells a reader what the percentage is a share OF). The
+    // definition and the token-cost share move into the tooltip — a bare
+    // percentage with no stated numerator/denominator was exactly the
+    // "random percentage" complaint this fix answers.
+    ["Rework", rows.length ? `${(100*reworkTasks/rows.length).toFixed(1)}%` : "—",
+      `${reworkTasks}/${rows.length} tasks reworked`,
+      "Share of Tasks with at least one rework-kind dispatch — out of all Tasks in this filter."
+      + (knownTokDisp ? ` Rework's own share of known tokens: ${(100*reworkTokens/knownTokDisp).toFixed(1)}%.` : "")],
+    ["Execution", fmtDur(median(execs)), covSub(execs.length, rows.length)],
+    ["Waited", fmtDur(mean(waits)),
+      ["mean, not median"].concat(waits.length < rows.length ? [`covers ${waits.length}/${rows.length}`] : []).join(" · ")],
+    // Lines of code / task (#86): median lines TOUCHED (added + removed) —
+    // the strongest case for a median on this whole page, #66's own poster
+    // example (150 median against a mean of 388). The added/removed split
+    // moves into the tooltip as its own two medians (over the same covered
+    // population) — it answers "how much of that motion was addition vs.
+    // deletion", a different question than the headline "how much moved".
+    ["Lines of code / task",
+      perTaskLoc.length ? fmtNum(Math.round(median(perTaskLoc.map(v => v.added + v.removed)))) : "—",
+      `covers ${perTaskLoc.length}/${rows.length} tasks`,
+      perTaskLoc.length
+        ? `Lines touched = added + removed, median per Task. Median added: +`
+          + `${fmtNum(Math.round(median(perTaskLoc.map(v => v.added))))} · median removed: −`
+          + `${fmtNum(Math.round(median(perTaskLoc.map(v => v.removed))))}.`
+        : "No Task in this filter has both loc_added and loc_removed measured."],
+    // Pipelines / task (#86): the median run count is unremarkable on its own
+    // (a typical Task costs 2 runs) — the tooltip states the p90 alongside
+    // the definition, since reruns and rework are exactly where the tail
+    // departs from the median.
+    ["Pipelines / task",
+      perTaskPipes.length ? fmtNum(Math.round(median(perTaskPipes))) : "—",
+      `covers ${perTaskPipes.length}/${rows.length} tasks`,
+      perTaskPipes.length
+        ? `Number of CI pipeline runs (branch + MR) recorded against the Task, median per Task. `
+          + `p90: ${fmtNum(percentile(perTaskPipes, 90))}.`
+        : "No Task in this filter has pipelines measured."],
+    // Commits / task (#86): same shape as Pipelines / task above.
+    ["Commits / task",
+      perTaskCommits.length ? fmtNum(Math.round(median(perTaskCommits))) : "—",
+      `covers ${perTaskCommits.length}/${rows.length} tasks`,
+      perTaskCommits.length
+        ? `Number of commits recorded against the Task, median per Task. `
+          + `p90: ${fmtNum(percentile(perTaskCommits, 90))}.`
+        : "No Task in this filter has commits measured."],
+  ];
+
+  const box = $("#tiles"); box.innerHTML = "";
+  const block = (title, list) => {
+    const b = el("div","tiles-block");
+    b.appendChild(el("h2", null, title));
+    const grid = el("div","tiles-grid");
+    // Optional 4th tuple element (#85): an "i" control's tooltip HTML. Only a
+    // tile that actually needs one supplies it — every other tile's array
+    // literal above is untouched, `tip` is simply `undefined` for those.
+    // Optional 5th element (#84): a DOM node appended after .sub, for a tile
+    // that carries more than a headline + caption (the Tokens tile's
+    // composition bar). `undefined`/`null` for every other tile, same as `tip`.
+    list.forEach(([k,v,sub,tip,extra]) => {
+      const t = el("div","tile");
+      t.appendChild(el("div","k",k));
+      const vrow = el("div","v-row");
+      vrow.appendChild(el("div","v", String(v)));
+      if (tip) vrow.appendChild(infoBtn(tip));
+      t.appendChild(vrow);
+      if (sub) t.appendChild(el("div","sub", sub));
+      if (extra) t.appendChild(extra);
+      grid.appendChild(t);
+    });
+    b.appendChild(grid);
+    box.appendChild(b);
+  };
+  block("Totals", totals);
+  block("Averages", averages);
 }
 
 function renderPipeChart(rows){
@@ -1975,6 +3295,14 @@ function renderPipeChart(rows){
   keys.forEach(k => {
     const seg = el("div"); seg.style.width = (100*byStatus[k]/total)+"%";
     seg.style.background = statusColor(k);
+    // Keyboard-reachable (#90): the legend below states status + count, but
+    // the SHARE (percentage of the stacked bar) lives only in this tip — not
+    // derivable from the legend without doing the arithmetic by hand — so
+    // this one earns a tab stop; the per-task stage bar right below in this
+    // file does not (see its own comment there). At most five statuses
+    // (`order` above), so this is a handful of stops, never a flood.
+    seg.tabIndex = 0;
+    seg.setAttribute("aria-label", k);
     bindTip(seg, `<b>${esc(k)}</b>: ${byStatus[k]} (${Math.round(100*byStatus[k]/total)}%)`);
     bar.appendChild(seg);
   });
@@ -2003,7 +3331,7 @@ function renderPipeChart(rows){
 }
 
 // A breakdownSeries() value, formatted per the metric currently on the shared
-// control bar (#36) — the same three shapes every breakdown consumer needs; kept
+// control bar (#36) — the same shapes every breakdown consumer needs; kept
 // local here since #37 is its only caller today (#38 gets its own if it needs one,
 // rather than this Task reaching into the shared engine block to add it there).
 function bdValueFmt(metric){
@@ -2019,11 +3347,11 @@ function bdValueFmt(metric){
 // own "Done when"). Like every other chart on this page, this reads the `rows` the
 // top filter bar already produced (render()'s own `rows` / CUR) and buckets them
 // through the shared breakdownSeries() engine (#36) — there is no second aggregation
-// path here. "Tasks only" is now true BY CONSTRUCTION rather than by assumption
-// (#45): the panel filters to isTask(r) itself, on its own copy of `rows`, so the
-// other panels sharing the same CUR are untouched — the 11 legacy Issue-typed
-// reports (and anything whose `issue_type` is simply absent) are excluded here, not
-// silently counted as Tasks.
+// path here. "Tasks only" is now true BY CONSTRUCTION for every panel on the page,
+// not just this one: `ALL` itself is already Task-typed only, decided once in
+// applyData() (#74/#73) — this panel's own per-row filter (#45) is gone, because
+// re-filtering here would be redundant with a population decision already made
+// upstream, not a second safeguard.
 //
 // Zoom/pan (#37 point 4, fixed under #50 to change the DATA WINDOW rather than the
 // picture): `view` below is {start, days} — which data days are visible — and the
@@ -2035,7 +3363,6 @@ function bdValueFmt(metric){
 // across a dimension/metric toggle (same `days` set, no reason to reset) and is
 // re-clamped against the current data on every call.
 function renderTrend(rows){
-  rows = rows.filter(isTask);   // #45: Tasks only, mechanically — see comment above
   const byDay = new Map();
   rows.forEach(r => {
     const d = dayOf(r.timing && r.timing.closed);
@@ -2377,10 +3704,12 @@ function donutArcPath(cx, cy, rOuter, rInner, startAngle, endAngle){
 // segment to its list row (and vice versa) without re-deriving one from
 // the other.
 function renderTotal(rows){
-  // Same Tasks-only restriction as the panel it is paired with (#45) — the two
-  // charts sit side by side and must describe the same population, or "trend"
-  // and "total" would silently disagree about what they are totalling.
-  rows = rows.filter(isTask);
+  // No Tasks-only filter here any more (#74/#73) — `rows` is already
+  // Task-typed only, the same population every other panel on the page
+  // shares, decided once in applyData(). Re-filtering here would be
+  // redundant, not a safeguard: it is exactly what let "trend" and "total"
+  // silently disagree before, if one panel's own filter ever drifted from
+  // the other's.
   const box = $("#ch-total"); box.innerHTML = "";
   const dim = BD_DIMENSIONS.find(([v]) => v === bdDimension);
   $("#ch-total-title").textContent = "Total by " + dim[1].toLowerCase();
@@ -2398,8 +3727,46 @@ function renderTotal(rows){
     return;
   }
 
+  // Period line (#72) — appended into `box` itself, BEFORE the containPanel()
+  // call below, exactly like every other piece of this panel's content: that
+  // call measures `box.scrollHeight` against TOTAL_PANEL_MAX_H AFTER
+  // everything is appended, so the clamp/Expand mechanic already re-evaluates
+  // around this extra line without any change of its own — never a second,
+  // separately-guessed height budget.
+  //
+  // Both fields set → the literal filter range, unmassaged by what the data
+  // actually covers (worked example in the Task: a filter wider than the
+  // data still reports the filter's own edges, not a narrower "true" span).
+  // One field set → the same literal edge, open-ended. Neither set → the
+  // real first/last closing day of `rows` — the exact population this panel
+  // draws (already Task-typed, date-filtered and legend-filtered upstream,
+  // #74/#73), never a second, independently-filtered copy. This is also what
+  // keeps the honesty rule about the legend: toggling a chip already changes
+  // `rows` itself (bdLegendPasses() upstream can drop a row outright), so
+  // reading the span off `rows` directly means the line only moves when the
+  // visible rows genuinely no longer span those dates — never on its own.
+  const f = currentFilter();
+  let periodText = null;
+  if (f.from && f.to)      periodText = `closed ${fmtDayRange(f.from, f.to)}`;
+  else if (f.from)         periodText = `closed since ${fmtDay(f.from)}`;
+  else if (f.to)           periodText = `closed up to ${fmtDay(f.to)}`;
+  else {
+    const days = rows.map(r => dayOf(r.timing && r.timing.closed)).filter(Boolean);
+    // `rows` reaching this point already produced at least one non-hidden
+    // bucket (the two early returns above), so at least one row has a
+    // closing day — but never assert that, just degrade to no line at all
+    // if it somehow didn't (an invented range is worse than a missing one).
+    if (days.length){
+      const first = days.reduce((a,b) => a < b ? a : b);
+      const last = days.reduce((a,b) => a > b ? a : b);
+      periodText = `closed ${fmtDayRange(first, last)} · no date filter`;
+    }
+  }
+  if (periodText) box.appendChild(el("div","total-period", periodText));
+
   const metricLabel = bdMetricLabel(bdMetric, bdDimension);
   const fmtV = bdValueFmt(bdMetric);
+
   const grandTotal = totals.reduce((a,b) => a + b.value, 0);   // ALL buckets — see honesty note above
 
   const wrap = el("div","total-wrap");
@@ -2487,12 +3854,63 @@ function bdValueLabel(metric, dimension, value){
   // "visit" (#49): stage's own "tasks" metric counts tasks that PASSED THROUGH a
   // stage, not tasks outright (bdMetricLabel()'s "Stage visits") — neither "task"
   // (repo's exclusive unit) nor "dispatch" (model/role's unit) says that honestly.
-  const noun = dimension === "repo" ? "task" : dimension === "stage" ? "visit" : "dispatch";
-  return value + " " + (value === 1 ? noun : noun + "s");
+  // Unit noun per dimension, singular and plural stated together where the
+  // noun is defined (never derived from the singular at the call site) so an
+  // irregular plural cannot be reintroduced by a future dimension's noun
+  // (#89: a bare `noun + "s"` here rendered "2 dispatchs").
+  const NOUNS = {
+    repo: ["task", "tasks"],
+    stage: ["visit", "visits"],
+    model: ["dispatch", "dispatches"],
+    role: ["dispatch", "dispatches"],
+  };
+  const [singular, plural] = NOUNS[dimension];
+  return value + " " + (value === 1 ? singular : plural);
 }
 function renderRepoRollup(rows){
   const dim = BD_DIMENSIONS.find(([v]) => v === bdDimension);
   $("#repo-rollup-title").textContent = "By " + dim[1].toLowerCase();
+
+  // Model coverage (#82, reworked r1 — MR !83 thread 1): reconciled against
+  // bdKeyOf()'s OWN real bucketing, never a private classifier's separate
+  // view of "resolved". A dispatch is CHARTED here iff
+  // bdKeyOf("model", r, d) returns a non-null key — a resolved family, OR
+  // the honest `d.model == null` "unspecified" bucket bdKeyOf's own comment
+  // already documents — both are real, visible tiles in the panel below. Only
+  // a dispatch bump() silently drops from every chart (a legacy plain-string
+  // model, whose `.family` reads `undefined`, or the current-shape-but-empty
+  // `{family: null, id: null}` object, whose `.family` reads `null` — both
+  // collapse to bdKeyOf()'s `key == null` case) is a genuine gap, split by
+  // raw shape so the two causes stay distinguishable (rule 3) without
+  // double-counting the charted "unspecified" bucket as if it were missing.
+  // Computed over the exact same `rows` the Dispatches tile sums (never
+  // BD_HIDDEN-filtered — a legend click hides a bucket from the charts, it
+  // does not change what was charted), so the total named here always equals
+  // that tile's own figure and a reader can reconcile the two without leaving
+  // the panel (task's own "done when"). The whole line disappears once there
+  // is nothing to report (rule 4 / the synthetic fully-normalized fixture) —
+  // it never states a zero gap, it simply has nothing to say.
+  const covBox = $("#repo-rollup-coverage");
+  if (bdDimension === "model"){
+    let total = 0, charted = 0, legacy = 0, unresolved = 0;
+    rows.forEach(r => (r.dispatches||[]).forEach(d => {
+      total++;
+      if (bdKeyOf("model", r, d) != null){ charted++; return; }
+      if (typeof d.model === "string") legacy++;
+      else unresolved++;
+    }));
+    if (charted < total){
+      const parts = [];
+      if (legacy)     parts.push(`legacy format: ${legacy}`);
+      if (unresolved) parts.push(`unresolved model: ${unresolved}`);
+      covBox.textContent = `covers ${charted} of ${total} dispatches (${parts.join(" · ")})`;
+      covBox.hidden = false;
+    } else {
+      covBox.hidden = true;
+    }
+  } else {
+    covBox.hidden = true;
+  }
 
   const totals = breakdownSeries(rows, bdDimension, bdMetric);
   const box = $("#repo-rollup"); box.innerHTML = "";
@@ -2539,6 +3957,30 @@ function renderRepoRollup(rows){
     if (!urlBySlug.has(k)) urlBySlug.set(k, repoUrl(r));
   });
 
+  // Mean pipeline duration per repository (#68, decided in #33): a pipeline
+  // belongs to a REPORT, not a dispatch, so model/role/stage have nothing
+  // sound to attribute it to — this stays a repo-dimension-only figure,
+  // computed directly here rather than added as a general BD_METRICS entry
+  // (that would leave three of the four dimensions rendering a dishonest
+  // column). Both pipeline kinds (`branch`/`mr`, the current schema's full
+  // enum) count — never filtered to one. `pipelines[]` is read the same way
+  // as every other reading on this page (#77): no shape fork for producer-side
+  // drift — `total` counts every entry unconditionally, same as `pAll`
+  // elsewhere, so this panel's own denominator agrees with the page's
+  // "Pipelines" total for the same repository. `covered` counts only the
+  // subset that also carries a non-null `seconds` — a pipeline without one is
+  // skipped, never folded into the sum as 0 (denominator honesty).
+  const pipeByRepo = new Map();   // slug -> {sum, covered, total}
+  if (bdDimension === "repo") rows.forEach(r => {
+    const slug = repoSlug(r);
+    (r.pipelines || []).forEach(p => {
+      const b = pipeByRepo.get(slug) || {sum:0, covered:0, total:0};
+      b.total++;
+      if (p.seconds != null){ b.sum += p.seconds; b.covered++; }
+      pipeByRepo.set(slug, b);
+    });
+  });
+
   const grid = el("div"); grid.style.display="grid";
   grid.style.gridTemplateColumns="repeat(auto-fit,minmax(230px,1fr))"; grid.style.gap="12px";
   totals.forEach(b => {
@@ -2569,8 +4011,50 @@ function renderRepoRollup(rows){
     // like model/role's own tokens metric.
     const covNoun = bdDimension === "repo" ? (b.total === 1 ? "report" : "reports") : (b.total === 1 ? "dispatch" : "dispatches");
     const coverage = b.covered < b.total ? `<br>covers ${b.covered} of ${b.total} ${covNoun}` : "";
+    // Mean pipeline duration (#68): repo-dimension-only, drawn from pipeByRepo
+    // above. A repository with no timed pipeline renders an explicit absence,
+    // never a zero (#68's own "Done when"); the statistic is named ("mean") so
+    // this never reads as an unqualified "avg" whose definition is left to guess.
+    let pipeLine = "", pipeTip = "";
+    if (bdDimension === "repo"){
+      const pb = pipeByRepo.get(b.key);
+      if (pb && pb.covered){
+        const mean = pb.sum / pb.covered;
+        const pcov = pb.covered < pb.total ? ` (covers ${pb.covered} of ${pb.total} ${pb.total === 1 ? "pipeline" : "pipelines"})` : "";
+        pipeLine = `mean pipeline duration: ${fmtDur(mean)}${pcov}`;
+      } else {
+        pipeLine = "mean pipeline duration: no timed pipelines";
+      }
+      pipeTip = `<br>${esc(pipeLine)}`;
+      const sub2 = el("div","sub"); sub2.textContent = pipeLine;
+      c.appendChild(sub2);
+    }
+    // Population line, per repository (#103): the same walked-vs-kept statement
+    // as renderPopulation()'s own aggregate line, restated here since this panel
+    // is exactly the "wherever the page already breaks down by project" place
+    // the Task names — drawn straight from build.py's `tasks_walked`/
+    // `tasks_kept` (never re-derived from `rows`, same reasoning as the
+    // aggregate line). Built through the SAME populationFacts() helper the
+    // aggregate line uses (r1 fix, MR !92 thread 1) — a hand-duplicated
+    // template here had silently dropped the "% covered" fact and would have
+    // left #101/#106 with two call sites to update instead of one. Absent on
+    // a data.json predating #103, same as there. The "with dispatches" fact
+    // (#101) is this repo's own share of `ALL` — same source and same
+    // no-date-filter rule as the aggregate line, just scoped to `b.key`.
+    let popLine = "", popTip = "";
+    if (bdDimension === "repo"){
+      const proj = ((META.source && META.source.projects) || []).find(p => p.slug === b.key);
+      if (proj && typeof proj.tasks_walked === "number"){
+        const dispatched = ALL.filter(r => repoSlug(r) === b.key && (r.dispatches||[]).length > 0).length;
+        popLine = populationFacts(proj.tasks_walked, proj.tasks_kept, dispatched).join(", ");
+        popTip = `<br>${esc(popLine)}`;
+        const sub3 = el("div","sub"); sub3.textContent = popLine;
+        c.appendChild(sub3);
+      }
+    }
+    const shareLine = `<br>share: ${share}% of filtered total`;
     bindTip(c, `<b>${esc(b.label)}</b><br>${esc(metricLabel)}: ${esc(bdValueLabel(bdMetric, bdDimension, b.value))}`
-      + `<br>share: ${share}% of filtered total` + coverage);
+      + shareLine + coverage + pipeTip + popTip);
     grid.appendChild(c);
   });
   box.appendChild(grid);
@@ -2603,12 +4087,34 @@ function bdMiniChart(values, max, color){
   return svg;
 }
 
+// Query normalization (#71): case-insensitive, and a leading "#" is stripped so
+// "#41" and "41" behave the same — applied ONCE to the whole query, never
+// per-field (a "#" inside a title, however unlikely, is left alone).
+function normalizeIssueSearch(q){
+  return String(q || "").trim().toLowerCase().replace(/^#/, "");
+}
+// Substring match across the three fields the task names, exactly the fields the
+// tile itself displays (#71 point 2's own rule: "the search matches what the tile
+// displays"): the iid, the title (#70's `issue_title`, honestly null for a
+// standalone/unresolvable parent — never invented here), and the repository under
+// both spellings the tile and the group label use (repoShort() and the full slug).
+function issueSearchMatches(query, b, iid){
+  if (!query) return true;
+  const hay = [
+    iid === "none" ? "" : String(iid),
+    b.title ? b.title.toLowerCase() : "",
+    b.slug.toLowerCase(),
+    repoShort(b.slug).toLowerCase(),
+  ];
+  return hay.some(h => h.includes(query));
+}
+
 function renderIssueRollup(rows){
   const byIssue = {};
   rows.forEach(r => {
     const k = issueKey(r);
     byIssue[k] = byIssue[k] || {tasks:0, tokens:0, tokKnown:false, pOk:0, pAll:0, sec:0,
-                               slug:repoSlug(r), url:issueUrl(r, r.issue)};
+                               slug:repoSlug(r), url:issueUrl(r, r.issue), title:r.issue_title};
     const b = byIssue[k];
     b.tasks++;
     (r.dispatches||[]).forEach(d => { if (d.tokens != null){ b.tokens += d.tokens; b.tokKnown = true; } });
@@ -2622,9 +4128,25 @@ function renderIssueRollup(rows){
     containPanel("issue-rollup", box, ISSUE_ROLLUP_PANEL_MAX_H, () => renderIssueRollup(rows));
     return;
   }
+  // Search narrows the tile list ONLY (#71 point 1/4) — it never touches `rows`,
+  // so nothing computed from `rows` elsewhere on the page is affected by typing.
+  const query = normalizeIssueSearch(issueSearchQuery);
+  const visibleKeys = query
+    ? keys.filter(k => issueSearchMatches(query, byIssue[k], splitIssueKey(k)[1]))
+    : keys;
+  if (query){
+    // Point 2's own "the panel says what it is showing" — a query that matches
+    // nothing gets an explicit empty state, never a silently blank panel.
+    box.appendChild(el("div","issue-search-status", `${visibleKeys.length} of ${keys.length} Issues`));
+    if (!visibleKeys.length){
+      box.appendChild(el("div","empty", `No Issues match "${issueSearchQuery.trim()}".`));
+      containPanel("issue-rollup", box, ISSUE_ROLLUP_PANEL_MAX_H, () => renderIssueRollup(rows));
+      return;
+    }
+  }
   const grid = el("div"); grid.style.display="grid";
   grid.style.gridTemplateColumns="repeat(auto-fit,minmax(220px,1fr))"; grid.style.gap="12px";
-  keys.forEach(k => {
+  visibleKeys.forEach(k => {
     const b = byIssue[k];
     const [, iid] = splitIssueKey(k);
     const c = el("div","tile");
@@ -2642,8 +4164,18 @@ function renderIssueRollup(rows){
     // b.sec is a sum of wallSeconds() (created→closed per task, includes queue
     // wait) — labeled explicitly so it is never read as execution time (#150).
     sub.textContent = `${b.tokKnown ? fmtTokens(b.tokens)+" tok · " : ""}`
-      + `${b.pAll ? `${b.pOk}/${b.pAll} pipelines · ` : ""}${fmtDur(b.sec)} (created→closed)`;
+      + `${b.pAll ? `${b.pOk}/${b.pAll} pipelines succeeded · ` : ""}${fmtDur(b.sec)} (created→closed)`;
     c.appendChild(sub);
+    // From a matched tile to its tasks (#71 point 3) — a real <button> (#54
+    // point 5) that opens/reveals and scrolls to this Issue's own group in the
+    // Tasks table below; it never filters that table or adds a second grouping.
+    const jump = el("button","tile-jump","View tasks in the table ↓");
+    jump.type = "button";
+    jump.setAttribute("aria-label", (iid === "none"
+      ? "Jump to the standalone-tasks group"
+      : "Jump to Issue #" + iid + " tasks") + " in the Tasks table");
+    jump.addEventListener("click", () => scrollToTaskGroup(k));
+    c.appendChild(jump);
     grid.appendChild(c);
   });
   box.appendChild(grid);
@@ -2813,6 +4345,9 @@ function taskRowNode(r){
   const pipeCell = el("div","tt-cell"); pipeCell.dataset.label = "Pipelines"; pipeCell.setAttribute("role","cell");
   const pipe = pipeSummary(r);
   pipeCell.textContent = pipe.all ? `${pipe.ok}/${pipe.all}` : "—";
+  // No room in this column for a noun (#100 rework r1) — a tooltip carries it
+  // instead, same mechanism as the Problems cell above.
+  if (pipe.all) bindTip(pipeCell, `${pipe.ok}/${pipe.all} pipelines succeeded`);
   row.appendChild(pipeCell);
 
   const probCell = el("div","tt-cell"); probCell.dataset.label = "Problems"; probCell.setAttribute("role","cell");
@@ -2854,6 +4389,12 @@ function taskRowNode(r){
   return frag;
 }
 
+// Stable DOM id for one Issue group's <details> — used only as the landing
+// target for the Issue rollups "jump" control (#71 point 3), never as a CSS
+// selector (looked up via getElementById(), so the key's own "/" and ":" need no
+// escaping): any character outside [A-Za-z0-9_-] is folded to "_".
+const taskGroupDomId = key => "tg-" + String(key).replace(/[^A-Za-z0-9_-]/g, "_");
+
 // One Issue group: a native <details> (free collapse/expand, same pattern as
 // reworkBlock()'s roundsDetails() elsewhere on this page) whose <summary>
 // carries the group's own roll-up (task count, tokens, pipelines). Collapse
@@ -2862,6 +4403,7 @@ function taskRowNode(r){
 function taskGroupNode(key, items){
   const [slug, iid] = splitIssueKey(key);
   const det = el("details","taskgroup");
+  det.id = taskGroupDomId(key);
   det.open = !TASK_GROUP_COLLAPSED.has(key);
   det.addEventListener("toggle", () => {
     if (det.open) TASK_GROUP_COLLAPSED.delete(key); else TASK_GROUP_COLLAPSED.add(key);
@@ -2883,7 +4425,7 @@ function taskGroupNode(key, items){
   });
   const rollText = `${items.length} ${items.length === 1 ? "task" : "tasks"}`
     + (tokKnown ? ` · ${fmtTokens(tokens)} tok` : "")
-    + (pAll ? ` · ${pOk}/${pAll} pipelines` : "");
+    + (pAll ? ` · ${pOk}/${pAll} pipelines succeeded` : "");
   sum.appendChild(el("span","grouproll", rollText));
   det.appendChild(sum);
 
@@ -2893,6 +4435,23 @@ function taskGroupNode(key, items){
   det.appendChild(body);
 
   return det;
+}
+
+// The Issue rollups "jump" control's own act (#71 point 3): open the target
+// Issue's group (if it was collapsed), re-render the Tasks table off the SAME
+// `rows` the top filter bar already produced (CUR) — never a second filtering
+// path, and never the search query, which has no business narrowing this table
+// — then scroll the group into view and flash it. `renderTasks` rebuilds
+// `#tasklist` synchronously, so the lookup right after it always finds the fresh
+// node, never a stale one from the previous render.
+function scrollToTaskGroup(key){
+  TASK_GROUP_COLLAPSED.delete(key);
+  renderTasks(CUR);
+  const node = document.getElementById(taskGroupDomId(key));
+  if (!node) return;   // defensive: the group isn't present under the current top-bar filter
+  node.scrollIntoView({behavior:"smooth", block:"start"});
+  node.classList.add("jump-highlight");
+  setTimeout(() => node.classList.remove("jump-highlight"), 1400);
 }
 
 function renderTasks(rows){
@@ -2959,6 +4518,13 @@ function taskCard(r){
   const total = stages.reduce((a,[,v])=>a+v,0);
   if (total > 0){
     const bar = el("div","stagebar");
+    // Mouse-only by design (#90): unlike the two other bindTip() surfaces this
+    // Task made focusable, this segment's tip — "<stage>: <duration>" — states
+    // nothing the always-rendered legend right below doesn't already say in
+    // plain text (`${s} ${fmtDur(v)}`, a few lines down). Making it focusable
+    // too would add a tab stop per stage per task CARD across the whole page
+    // (every report gets its own bar) for zero new information — exactly the
+    // "flooding the tab order" case the Task warns against.
     stages.forEach(([s,v]) => {
       const seg = el("span"); seg.style.width = (100*v/total)+"%"; seg.style.background = stageColor(s);
       bindTip(seg, `<b>${esc(s)}</b>: ${fmtDur(v)}`);
@@ -2981,7 +4547,9 @@ function taskCard(r){
     r.dispatches.forEach(d => {
       const chip = el("span","chip");
       const dot = el("span","dot"); dot.style.background = roleColor(d.role); chip.appendChild(dot);
-      const txt = `${d.role}${d.model?" · "+d.model:""}${d.kind?" · "+d.kind:""} · ${fmtTokens(d.tokens)}`;
+      // model is `{family, id}` (#77) — the exact id, never the family key, is what
+      // belongs in this per-dispatch line: one family ships under several ids.
+      const txt = `${d.role}${d.model?" · "+d.model.id:""}${d.kind?" · "+d.kind:""} · ${fmtTokens(d.tokens)}`;
       chip.appendChild(el("span",null,txt));
       disp.appendChild(chip);
     });
@@ -3093,7 +4661,7 @@ function roundsDetails(label, obj, kind){
       ? `threads: ${fmtInt(rd.threads)}${rd.rejected ? `, rejected ${fmtInt(rd.rejected)}` : ""}`
       : `bugs: ${fmtInt(rd.bugs)}, red tests: ${fmtInt(rd.red_tests)}${rd.rejected ? `, rejected ${fmtInt(rd.rejected)}` : ""}`));
     const bs = rd.by_severity || {};
-    [["blocker", bs.blocker], ["major", bs.major], ["minor", bs.minor]].forEach(([sv, cnt]) => {
+    [["blocker", bs.blocker], ["critical", bs.critical], ["major", bs.major], ["minor", bs.minor]].forEach(([sv, cnt]) => {
       if (cnt) row.appendChild(el("span", "sev " + sv, `${sv} ${fmtInt(cnt)}`));
     });
     det.appendChild(row);

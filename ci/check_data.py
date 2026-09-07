@@ -14,7 +14,48 @@ Standard library only, same constraint as build.py (bare python:*-alpine image).
 from __future__ import annotations
 
 import json
+import os
 import sys
+
+# This repository's own project path — the boundary the asymmetric malformed-
+# report check below (#79) uses to decide "our regression" vs. "someone else's
+# tracker". GitLab CI always sets CI_PROJECT_PATH for a job running in this
+# project's own pipeline; the literal is the fallback for a local run outside
+# CI, and is this project's own coordinate (project_params.md §1), not a guess.
+SELF_PROJECT_PATH = os.environ.get("CI_PROJECT_PATH") or "kekrop-lab/dashboards/dashboard"
+
+# Mirrors index.html's MINED_FIELD_SPEC/malformedFields() exactly — the
+# identical rule, stated once per language and referenced from both sites
+# (Task #79's own requirement), never re-derived independently. A type
+# disagreement with the vendored schema
+# (.claude/tooling/mcp-gitlab/schemas/kekrop-task-report-1.schema.json) for a
+# mined field — a prose string where the schema declares an array/object —
+# makes the record malformed. `null` is never flagged for a nullable field:
+# it is the schema's own honest absence, not a defect. Neither is an ABSENT
+# key: dict.get() already returns None for one, same as an explicit null, and
+# none of the five nullable fields is in the schema's own `required` list —
+# an older report predating one of them simply omits the key, which is not a
+# schema violation either.
+MINED_FIELD_SPEC = [
+    ("pipelines", "array", True),
+    ("dispatches", "array", False),
+    ("timing", "object", True),
+    ("review", "object", True),
+    ("qa", "object", True),
+    ("code", "object", True),
+]
+
+
+def malformed_fields(report: dict) -> list[str]:
+    bad = []
+    for key, kind, nullable in MINED_FIELD_SPEC:
+        value = report.get(key)
+        if nullable and value is None:
+            continue
+        ok = isinstance(value, list) if kind == "array" else isinstance(value, dict)
+        if not ok:
+            bad.append(key)
+    return bad
 
 
 def fail(msg: str) -> None:
@@ -97,6 +138,26 @@ def main(argv: list[str]) -> int:
     if not isinstance(projects, list) or not projects:
         fail(f"{path}: source.projects is empty — group discovery found nothing")
 
+    # `tasks_walked`/`tasks_kept` (#103) — the population build.py walked per
+    # project vs. how many of those task-typed records were kept because they
+    # carry a report. Both must be present, non-negative ints, and kept <= walked
+    # — a missing or zeroed count would let the page silently state an empty
+    # population instead of failing the job (AGENTS.md Part 2 §1).
+    for p in projects:
+        slug = (p or {}).get("slug") or "(unknown project)"
+        for key in ("tasks_walked", "tasks_kept"):
+            if key not in (p or {}):
+                fail(f"{path}: source.projects[{slug!r}] has no {key!r} key")
+            value = (p or {}).get(key)
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                fail(f"{path}: source.projects[{slug!r}].{key} must be a "
+                     f"non-negative int, got {value!r}")
+        walked = (p or {}).get("tasks_walked")
+        kept = (p or {}).get("tasks_kept")
+        if kept > walked:
+            fail(f"{path}: source.projects[{slug!r}]: tasks_kept={kept} exceeds "
+                 f"tasks_walked={walked}")
+
     reports = data.get("reports")
     if not isinstance(reports, list):
         fail(f"{path}: 'reports' must be a list")
@@ -129,6 +190,108 @@ def main(argv: list[str]) -> int:
         if issue_type is not None and not isinstance(issue_type, str):
             fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
                  f"issue_type must be a string or null, got {type(issue_type).__name__}")
+
+    # `state` (#103) is the miner's own envelope field — the GitLab item state
+    # ("opened" | "closed") of the item the report was posted on, read from the same
+    # /issues listing as issue_type/issue_title, never from inside the foreign
+    # kekrop-task-report/1 block. It must be present as a KEY on every record (same
+    # rule as issue_type/issue_title above): a MISSING key means build.py regressed
+    # and stopped writing the field at all.
+    for i, r in enumerate(reports):
+        if "state" not in (r or {}):
+            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+                 f"has no 'state' key")
+        state = (r or {}).get("state")
+        if state is not None and not isinstance(state, str):
+            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+                 f"state must be a string or null, got {type(state).__name__}")
+
+    # Cross-check tasks_kept against the mined population itself (#103): the
+    # per-field checks above already reject a MISSING count, but a build.py
+    # regression that silently stopped counting (leaving tasks_walked/tasks_kept
+    # at their initial 0) would still pass those — it looks exactly like a
+    # project that genuinely has no task-typed report. Reject that silently-empty
+    # shape here: a project that actually contributed at least one task-typed
+    # report must show a non-zero tasks_kept (and, since kept <= walked was
+    # already asserted above, a non-zero tasks_walked too).
+    mined_task_slugs: dict[str, int] = {}
+    for r in reports:
+        r = r or {}
+        if r.get("issue_type") != "task":
+            continue
+        slug = (r.get("repo") or {}).get("slug")
+        if slug:
+            mined_task_slugs[slug] = mined_task_slugs.get(slug, 0) + 1
+    for p in projects:
+        slug = (p or {}).get("slug")
+        mined = mined_task_slugs.get(slug, 0)
+        if mined and not (p or {}).get("tasks_kept"):
+            fail(f"{path}: source.projects[{slug!r}] mined {mined} task-typed "
+                 f"report(s) but tasks_kept=0 — build.py's population count "
+                 f"silently stopped counting")
+
+    # `issue_title` (#70) is the miner's own envelope field — the parent Issue's
+    # title, built from the project's own /issues listing, never taken from inside
+    # the foreign kekrop-task-report/1 block. It must be present as a KEY on every
+    # record (build.py always sets it, even to None for a standalone Task or an
+    # unresolvable parent) so a record whose parent is genuinely untitled is never
+    # indistinguishable from one where build.py simply regressed and stopped writing
+    # the field at all.
+    for i, r in enumerate(reports):
+        if "issue_title" not in (r or {}):
+            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+                 f"has no 'issue_title' key")
+        issue_title = (r or {}).get("issue_title")
+        if issue_title is not None and not isinstance(issue_title, str):
+            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+                 f"issue_title must be a string or null, got {type(issue_title).__name__}")
+
+    # #79: the gate that should have caught the "prose in a mined field" class
+    # of defect — this check never looked inside a mined report before, so a
+    # malformed report published silently and blanked the whole page (`pipes.
+    # forEach is not a function`). Deliberately asymmetric, per Task #79's own
+    # decision, not an oversight: `smoke` mines the live group on every MR, so
+    # failing on another project's tracker data would paint THIS repository's
+    # CI red until someone else repaired their own tracker, blocking all work
+    # here for a defect nobody here can touch. A malformed report from this
+    # repository's own tracker is our own regression and fails the job; one
+    # from any other repository is reported loudly (count, repo, task iids,
+    # field names) on stdout, where every `smoke` job log shows it, and never
+    # fails. index.html applies the identical rule (malformedFields()) to
+    # quarantine such a record out of the rendered population, so a green
+    # pipeline keeps meaning what it always meant: the site would not publish
+    # empty or malformed data.
+    own_bad: list[tuple[object, list[str]]] = []
+    foreign_bad: dict[str, list[tuple[object, list[str]]]] = {}
+    for r in reports:
+        r = r or {}
+        fields = malformed_fields(r)
+        if not fields:
+            continue
+        slug = (r.get("repo") or {}).get("slug") or "(unknown repo)"
+        entry = (r.get("task"), fields)
+        if slug == SELF_PROJECT_PATH:
+            own_bad.append(entry)
+        else:
+            foreign_bad.setdefault(slug, []).append(entry)
+
+    for slug, entries in sorted(foreign_bad.items()):
+        tasks = ", ".join(str(t) for t, _ in entries)
+        all_fields = ", ".join(sorted({f for _, fs in entries for f in fs}))
+        print(
+            f"WARNING: {len(entries)} malformed report(s) from '{slug}' "
+            f"(tasks: {tasks}; fields: {all_fields}) — not this repository's "
+            f"regression, not failing the job",
+            file=sys.stderr,
+        )
+
+    if own_bad:
+        tasks = ", ".join(str(t) for t, _ in own_bad)
+        all_fields = ", ".join(sorted({f for _, fs in own_bad for f in fs}))
+        fail(
+            f"{path}: {len(own_bad)} malformed report(s) from this repository's "
+            f"own tracker ({SELF_PROJECT_PATH}) (tasks: {tasks}; fields: {all_fields})"
+        )
 
     per_repo = ", ".join(f"{p.get('slug')}={p.get('reports')}" for p in projects)
     print(f"OK: {len(reports)} report(s) from {len(projects)} project(s) [{per_repo}]")

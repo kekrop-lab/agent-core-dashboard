@@ -4,9 +4,21 @@
 Discovers every project of a GitLab group (default `kekrop-lab`, subgroups
 included), walks each project's issues/tasks and their notes, extracts the fenced
 ```json blocks whose "schema" is "kekrop-task-report/1" (skipping "draft": true),
-annotates each extracted record with the repo it came from and the GitLab
+annotates each extracted record with the repo it came from, the GitLab
 `issue_type` ("task" | "issue" | ...) of the item the report was posted on (#45,
-never inside the foreign block itself), and emits data.json.
+never inside the foreign block itself), `issue_title` — the parent Issue's
+title, or `null` when there is none or it is unresolvable (#70, same listing,
+no extra API call) — and `state` ("opened" | "closed") of that same item (#103,
+same listing, no extra API call) — and emits data.json.
+
+Per project, the miner also counts the population it walks (#103): how many
+task-typed (`issue_type == "task"`) records the `/issues` listing carried
+(`tasks_walked`), and how many of those were kept because they carry a
+non-draft `kekrop-task-report/1` block (`tasks_kept`) — a report-less Task is
+counted here but never mined; nothing of its body enters `reports`. Both
+counts are written into each `source.projects[]` entry alongside the existing
+`reports` count (which counts every KEPT record regardless of `issue_type`,
+so it can exceed `tasks_kept` when a report was posted on a non-Task item).
 The static page (index.html) renders the dashboard client-side from that data.json
 — the schema is designed to be mined, never the prose (kekrop-framework
 repo_rules.md §6, #141/#143).
@@ -165,6 +177,34 @@ def _paginate(path: str, params: dict) -> list:
     return out
 
 
+def _nested_obj(record: dict, field: str) -> dict:
+    """Read record[field] as a dict, tolerating a foreign record where it is not.
+
+    kekrop-task-report/1 is a foreign, unvalidated schema (raw-first: the miner
+    reads it, never mutates or extends it — AGENTS.md Part 2 §1). A field that is
+    documented as a nested JSON object (e.g. `timing`) can still arrive as some
+    other JSON type from a malformed source comment; one such record must not take
+    the whole group-wide mine down, the same reasoning already applied to a
+    project with Issues disabled (discover_projects/mine_project). Prints a
+    warning naming the offending record (repo slug + task) so the malformation is
+    visible in the job log and can be chased to its source comment, and returns an
+    empty dict so the caller degrades to "field absent" instead of crashing.
+    """
+    value = record.get(field)
+    if value is None:
+        return {}
+    if isinstance(value, dict):
+        return value
+    repo_slug = (record.get("repo") or {}).get("slug") or "<unknown-repo>"
+    task = record.get("task", "<unknown-task>")
+    print(
+        f"WARNING: {repo_slug} task {task}: field {field!r} expected an object, "
+        f"found {type(value).__name__} ({value!r}) — treating as absent",
+        file=sys.stderr,
+    )
+    return {}
+
+
 def _reports_from_notes(notes: list) -> list:
     """Extract every non-draft kekrop-task-report/1 JSON block from an item's notes."""
     found = []
@@ -235,11 +275,26 @@ def discover_projects() -> list[dict]:
     return projects
 
 
-def mine_project(project: dict) -> list:
-    """Every non-draft report of one project, each annotated with its repo."""
+def mine_project(project: dict) -> tuple[list, int, int]:
+    """Every non-draft report of one project, each annotated with its repo.
+
+    Returns (reports, tasks_walked, tasks_kept) — the last two are the #103
+    population counts: how many task-typed (`issue_type == "task"`) records the
+    listing carried, and how many of those yielded at least one report. A
+    report-less Task is counted in `tasks_walked` but never mined.
+    """
     pid = project["id"]
     issues = _paginate(f"/projects/{pid}/issues", {"scope": "all", "state": "all"})
     print(f"{project['slug']}: scanning {len(issues)} issues/tasks", file=sys.stderr)
+
+    # `issue_title` (#70) is the title of the record's own PARENT Issue (`issue: <iid>`
+    # inside the foreign kekrop-task-report/1 block) — built from this same /issues
+    # listing, never a second API call and never read from inside the foreign block
+    # itself (raw-first holds: that schema is never extended). Honest `null` when the
+    # record has no parent (`issue` is null) or the parent iid is not in this
+    # project's own listing (deleted, or moved out of the project) — never an empty
+    # string or a synthesized label.
+    title_by_iid = {issue["iid"]: issue.get("title") for issue in issues}
 
     def _mine(issue: dict) -> list:
         notes = _paginate(f"/projects/{pid}/issues/{issue['iid']}/notes", {})
@@ -248,18 +303,34 @@ def mine_project(project: dict) -> list:
         # comment was posted ON — read from the /issues listing itself, never from
         # inside the foreign kekrop-task-report/1 block (raw-first holds: that schema
         # is never extended). It lets the page tell a Task from an Issue that was
-        # closed directly, without guessing from an absent value.
+        # closed directly, without guessing from an absent value. `state` (#103,
+        # "opened" | "closed") arrives in the same listing entry and is recorded the
+        # same way, next to it.
         for r in found:
             r["issue_type"] = issue.get("issue_type")
+            r["state"] = issue.get("state")
+            parent_iid = r.get("issue")
+            r["issue_title"] = title_by_iid.get(parent_iid) if parent_iid is not None else None
         return found
 
     # The notes fetch is one round-trip per item; do them concurrently so a
     # full mine of ~hundreds of items stays under a minute (each call is
     # independent and read-only).
     reports: list = []
+    tasks_walked = 0
+    tasks_kept = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for found in pool.map(_mine, issues):
+        for issue, found in zip(issues, pool.map(_mine, issues)):
             reports.extend(found)
+            # Population accounting (#103): scoped to task-typed records only, per
+            # the Task's own definition — an Issue closed directly (or any other
+            # issue_type) is neither walked nor kept here, even though a report
+            # found on one still lands in `reports` above (raw-first: the mine
+            # itself is unchanged, only counted differently).
+            if issue.get("issue_type") == "task":
+                tasks_walked += 1
+                if found:
+                    tasks_kept += 1
 
     # The `repo` annotation is the MINER'S envelope around an untouched
     # kekrop-task-report/1 record (raw-first holds: the comment schema itself is not
@@ -269,7 +340,7 @@ def mine_project(project: dict) -> list:
     annotation = {"id": project["id"], "slug": project["slug"], "web_url": project["web_url"]}
     for r in reports:
         r["repo"] = dict(annotation)
-    return reports
+    return reports, tasks_walked, tasks_kept
 
 
 def main() -> int:
@@ -285,9 +356,9 @@ def main() -> int:
     for p in projects:
         if not p["issues_enabled"]:
             print(f"{p['slug']}: issues disabled — skipped", file=sys.stderr)
-            found = []
+            found, tasks_walked, tasks_kept = [], 0, 0
         else:
-            found = mine_project(p)
+            found, tasks_walked, tasks_kept = mine_project(p)
         reports.extend(found)
         source_projects.append({
             "id": p["id"],
@@ -296,13 +367,18 @@ def main() -> int:
             "web_url": p["web_url"],
             "issues_enabled": p["issues_enabled"],
             "reports": len(found),
+            # Population counts (#103) — see mine_project()'s own docstring.
+            "tasks_walked": tasks_walked,
+            "tasks_kept": tasks_kept,
         })
 
     # Stable order: by close time, then repo, then task number. The repo key is part
     # of the sort now that the same task number can come from several repos.
     def _key(r):
         return (
-            str((r.get("timing") or {}).get("closed") or ""),
+            str(_nested_obj(r, "timing").get("closed") or ""),
+            # `repo` is the miner's own envelope key (mine_project always sets it
+            # to a dict), never foreign input, so it needs no tolerance helper.
             str((r.get("repo") or {}).get("slug") or ""),
             r.get("task") or 0,
         )

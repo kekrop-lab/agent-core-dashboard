@@ -12,14 +12,31 @@ self-contained page, no server, no database, no external resource.
 
 ## What the page shows
 
-A Tasks section with a sortable table grouped by Issue, charted breakdowns across four dimensions
-(repository, model, role, and stage) with metrics (count, tokens, time) whose labels vary by dimension,
-and a "Trend by closing day" chart that surfaces work patterns. The legend acts as the page's filter —
-click a value to hide it everywhere (tiles, charts, and Tasks alike); selections persist per dimension
-and combine across dimensions. Hovering a series isolates it across the breakdown block. Task rows show
-sortable "Waited" and "Execution" columns tracking queue time and execution time separately. Every
-grouping key and every link is repo-qualified — built from that record's own `repo.web_url` — because
-the same task/issue number recurs across projects.
+A Tasks section with a sortable table grouped by Issue; charted breakdowns across four dimensions
+(repository, model, role, and stage) with metrics (count, tokens, time) whose labels vary by dimension;
+a "Trend by closing day" chart that surfaces work patterns; and a "Pipelines — success / failure" chart
+showing pipeline health. Summary tiles are grouped into two blocks: **Totals** (eight tiles summing Tasks,
+Dispatches, Tokens with composition breakdown, Problems found, Commits, Lines of code, Tests added, and
+Cost) and **Averages** (six medians — Tokens / task, Cost / task, Execution time, Lines of code / task,
+Pipelines / task, Commits / task — plus Rework percentage and Waited time, which is a mean). A bucket with no measured
+tokens, or no priceable dispatch, shows an explicit absence rather than a zero. Cost is computed in the
+page from the raw per-dispatch token split (`input`/`output`/`cache_read`/`cache_write`/`cache_write_1h`)
+against a dated, hardcoded rate table keyed by `model.family`; a dispatch prices only when every one of
+those five fields is a measured number and its family resolves in the table — a partial split, or an
+unresolvable family (never guessed at a neighbouring one's rate), excludes that dispatch whole. Tile
+captions are kept short; coverage statements (which dispatches or tasks contributed to each figure)
+remain visible in the caption, while longer explanations live in tooltips behind an "i" control — focus
+or hover the button to see it, and press Escape to dismiss. Some tooltips — the Tokens tile's composition bar segments and the Pipelines chart
+segments — are keyboard-reachable; the per-task stage bar deliberately is not (its segments carry no
+information found elsewhere). Every currency figure on the page sits beside a visible "rates as of"
+caption. The legend acts as the page's filter — click a value to hide it everywhere (tiles, charts,
+and Tasks alike); selections persist per dimension and combine across dimensions. Hovering a series
+isolates it across the breakdown block. Task rows show sortable "Waited" and "Execution" columns tracking
+queue time and execution time separately. Every grouping key and every link is repo-qualified — built
+from that record's own `repo.web_url` — because the same task/issue number recurs across projects.
+
+The page targets desktop widths from roughly 850 px upward; below that, the sticky filter bar may
+change height when a rebuild goes live.
 
 ## Quick start — point it at your group
 
@@ -52,9 +69,14 @@ Python 3.10+, standard library only — nothing to install. Serve `public/` over
 
 The miner extracts every non-draft fenced `kekrop-task-report/1` JSON block from each project's
 issue/task notes; it never reads the surrounding prose, and never extends that schema. A mined
-record carries the foreign schema data plus the miner's own envelope (`repo`, `source`, `issue_type`).
+record carries the foreign schema data plus the miner's own envelope (`repo`, `source`, `issue_type`,
+`issue_title`, `state` — the item's GitLab state, `opened`/`closed`).
 A group whose repos don't leave those comments is honestly empty — no reports, no error, just zero
-records. `data.json` is generated on demand and is **not** committed to this repo.
+records. `data.json` is generated on demand and is **not** committed to this repo. Each
+`source.projects[]` entry also carries `tasks_walked`/`tasks_kept`: how many task-typed items the
+mine walked, and how many of those were kept because they carry a report — a report-less Task is
+counted but never mined, and the page states this population as its own line above the summary
+tiles ("N tasks total, M with a report").
 
 ## Deploying in GitLab CI
 
@@ -119,6 +141,24 @@ dashboard project only, nothing more.
 often not visible for several minutes after a green pipeline — that gap is the Pages
 daemon's own cache, not a bug in this project. It is configurable (the cache TTL) on a
 self-managed GitLab instance; on gitlab.com it is not configurable.
+
+## Favicon
+
+`index.html` inlines its tab icon as a `data:` URI (`<link rel="icon" type="image/png"
+href="data:image/png;base64,...">` in `<head>`) rather than referencing an external file — the page
+stays self-contained (see Invariants below). The processed master this data URI is derived from is
+committed at `assets/favicon.png`: a 128×128 indexed-palette PNG with a transparent background,
+cropped from the project owner's source artwork (a JPEG icon on a plain white field) by flood-filling
+the white surround from the image edges — never by a global white colour-key, which would also erase
+the white figure and check mark drawn *inside* the icon — then cropping to the artwork's own bounding
+box, downscaling and palette-quantizing for size.
+
+To regenerate the inlined data URI from the committed master after a change to
+`assets/favicon.png`, base64-encode it and paste the result into the `href` of that one `<link>` tag:
+
+```
+python -c "import base64; print(base64.b64encode(open('assets/favicon.png','rb').read()).decode())"
+```
 
 ## Invariants
 

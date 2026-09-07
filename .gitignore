@@ -13,3 +13,11 @@ __pycache__/
 /.claude/secrets/
 /.claude/agent_config.md
 temp_md/
+
+# Harness-managed linked worktrees for dispatched sub-sessions.
+# Created and swept by Claude Code itself; never a tracked artifact.
+/.claude/worktrees/
+
+# MCP server diagnostics: bounded, rotated supervisor/call-journal logs
+# (agent-core #498). Local runtime state, never a tracked artifact.
+/.claude/logs/
