@@ -79,13 +79,11 @@ ALLOWLIST="README.md LICENSE build.py ci/check_data.py index.html assets/favicon
 
 # Only ever asked to run for a real release tag; guard again here so a stray
 # invocation is a clean no-op rather than a confusing failure.
-case "$TAG" in
-  v[0-9]*.[0-9]*.[0-9]*) ;;
-  *)
-    echo "publish-dashboard: '${TAG}' is not a vX.Y.Z release tag — nothing to publish."
-    exit 0
-    ;;
-esac
+# A full-name pattern test, not a glob: `v[0-9]*.[0-9]*.[0-9]*` also matches `v1.2.3-rc1`.
+if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "publish-dashboard: '${TAG}' is not a vX.Y.Z release tag — nothing to publish."
+  exit 0
+fi
 
 echo "publish-dashboard: publishing ${TAG} to ${PUBLIC_PATH} (branch master)"
 

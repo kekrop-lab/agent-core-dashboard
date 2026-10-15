@@ -1805,7 +1805,11 @@ fetch("data.json", {cache:"no-store"})
 // Grouping only (Issue rollups, the Tasks table, #10/#42) — the `issue` top-bar
 // dropdown that used to read this key is gone outright (#53 point 6: no legend
 // representation for it, and no replacement control).
-const issueKey = r => repoSlug(r) + ":" + (r.issue == null ? "none" : String(r.issue));
+// The ONE reader of a record's `issue` (PG-LINK-6): only an integer counts as a parent
+// Issue. A foreign tracker's malformed value ([1], true, "1", {iid:1}, 1.5) is treated
+// exactly like null — never stringified into a real Issue's key, badge or link.
+const parentIssue = r => (r && Number.isInteger(r.issue)) ? r.issue : null;
+const issueKey = r => repoSlug(r) + ":" + (parentIssue(r) == null ? "none" : String(parentIssue(r)));
 function splitIssueKey(k){ const i = k.lastIndexOf(":"); return [k.slice(0, i), k.slice(i + 1)]; }
 
 // "A data set arrived" — the initial load and every post-rebuild refresh go through
@@ -1929,7 +1933,9 @@ function renderDropWarning(){
   // before its own `repo` annotation could even be read (repoSlug() degrades
   // to "—" — see repoSlug()'s own comment) still gets listed, under an
   // explicit unattributable bucket, rather than silently vanishing.
-  const UNATTRIBUTABLE = " unattributable";
+  // Sentinel key (a Symbol, so it can never collide with a real slug); its position is set by
+  // the explicit sort below, not by how a string collates.
+  const UNATTRIBUTABLE = Symbol("unattributable");
   const groups = new Map();
   for (const {report, fields} of DROPPED) {
     const slug = repoSlug(report);
@@ -1942,7 +1948,10 @@ function renderDropWarning(){
 
   const body = $("#dropwarn-body");
   body.innerHTML = "";
-  [...groups.keys()].sort().forEach(key => {
+  // Unattributable group first, then the others by repository slug.
+  [...groups.keys()].sort((a, b) =>
+    (b === UNATTRIBUTABLE) - (a === UNATTRIBUTABLE) || (a < b ? -1 : a > b ? 1 : 0)
+  ).forEach(key => {
     const g = groups.get(key);
     const card = el("div", "dropgroup");
     const h = el("h4");
@@ -1984,6 +1993,9 @@ function cmpIssueKey(a, b){
 // day" and "Issue rollups" call sites (#41's own "Done when"). State is
 // per-panel, in-memory only, not persisted (agreed with the user, #41).
 const PANEL_EXPANDED = new Set();   // panel keys currently expanded
+// Every panel containPanel() has managed, by key, so a window resize can
+// re-measure them without a data redraw.
+const CONTAINED_PANELS = new Map();
 
 // key: stable per-panel id ("ch-trend" | "issue-rollup") — doubles as the
 // header toggle button's id (`#${key}-toggle`, see the static markup) and the
@@ -1996,6 +2008,7 @@ const PANEL_EXPANDED = new Set();   // panel keys currently expanded
 // dimension/metric toggle bar (renderBdControls()) already re-renders its own
 // panels on a pick.
 function containPanel(key, bodyEl, max, onToggle){
+  CONTAINED_PANELS.set(key, {bodyEl, max, onToggle});   // for the resize re-measure below
   const expanded = PANEL_EXPANDED.has(key);
 
   // Measure the body's OWN natural height with any earlier render's clamp
@@ -2022,6 +2035,14 @@ function containPanel(key, bodyEl, max, onToggle){
     });
   }
 }
+
+// A resize reflows the panels' content (a caption wraps onto more lines, a
+// chart narrows) with no data redraw, so the overflow measured at the last
+// render goes stale: a panel whose content became taller than its bound would
+// stay clipped with no Expand control (PG-RND-12). Re-measure on resize.
+window.addEventListener("resize", () => {
+  CONTAINED_PANELS.forEach((p, key) => containPanel(key, p.bodyEl, p.max, p.onToggle));
+});
 
 // generic dimension/metric toggle-group renderer, shared by the breakdown
 // control bar (#145 point 3, #36). `badgeOf` is optional (only the Dimension
@@ -4000,16 +4021,17 @@ function renderRepoRollup(rows){
     c.appendChild(bdMiniChart(series, sharedMax, b.color));
     // Coverage honesty (index.html:1140-1143 pre-#38): only stated when the figure
     // does not already cover everything — the "tasks" metric never has a gap.
-    // Denominator noun follows the #36 honesty rule (same split bdValueLabel already
-    // uses): the repo dimension counts reports, but model/role count dispatches
-    // (breakdownSeries()'s covered/total increment per-dispatch there, not per-report)
-    // — a hardcoded "reports" would mislabel the unit for model/role. Stage (#49)
-    // falls into this same "dispatches" branch on purpose: its "tasks"/"time"
-    // metrics only ever bump a bucket when the data is already present (never a gap,
-    // same as "tasks" everywhere else), so the ONLY stage metric that can ever show
-    // this coverage line is "tokens" — and that one IS dispatch-counted, exactly
-    // like model/role's own tokens metric.
-    const covNoun = bdDimension === "repo" ? (b.total === 1 ? "report" : "reports") : (b.total === 1 ? "dispatch" : "dispatches");
+    // Denominator noun (PG-REPO-3): the unit follows what is counted. Only the time
+    // metric over the repository dimension counts reports; every other combination
+    // counts dispatches (breakdownSeries()'s covered/total increment per-dispatch
+    // there), so a hardcoded "reports" would mislabel the unit. Stage (#49) falls into
+    // the "dispatches" branch on purpose: its "tasks"/"time" metrics only ever bump a
+    // bucket when the data is already present (never a gap, same as "tasks"
+    // everywhere else), so the ONLY stage metric that can ever show this coverage
+    // line is "tokens", which is dispatch-counted like model/role's own tokens metric.
+    const covNoun = (bdDimension === "repo" && bdMetric === "time")
+      ? (b.total === 1 ? "report" : "reports")
+      : (b.total === 1 ? "dispatch" : "dispatches");
     const coverage = b.covered < b.total ? `<br>covers ${b.covered} of ${b.total} ${covNoun}` : "";
     // Mean pipeline duration (#68): repo-dimension-only, drawn from pipeByRepo
     // above. A repository with no timed pipeline renders an explicit absence,
@@ -4114,7 +4136,7 @@ function renderIssueRollup(rows){
   rows.forEach(r => {
     const k = issueKey(r);
     byIssue[k] = byIssue[k] || {tasks:0, tokens:0, tokKnown:false, pOk:0, pAll:0, sec:0,
-                               slug:repoSlug(r), url:issueUrl(r, r.issue), title:r.issue_title};
+                               slug:repoSlug(r), url:parentIssue(r) == null ? "" : issueUrl(r, parentIssue(r)), title:r.issue_title};
     const b = byIssue[k];
     b.tasks++;
     (r.dispatches||[]).forEach(d => { if (d.tokens != null){ b.tokens += d.tokens; b.tokKnown = true; } });
@@ -4481,9 +4503,9 @@ function taskCard(r){
   // header — the task iid links to ITS OWN repo's issue (#10 D3), never a shared base.
   const hd = el("div","hd");
   hd.appendChild(linkOrText(issueUrl(r, r.task), "id", "#" + r.task));
-  hd.appendChild(r.issue == null
+  hd.appendChild(parentIssue(r) == null
     ? el("span","badge soft", "no Issue")
-    : linkOrText(issueUrl(r, r.issue), "badge soft", "Issue #" + r.issue));
+    : linkOrText(issueUrl(r, parentIssue(r)), "badge soft", "Issue #" + parentIssue(r)));
   // repo chip (#10 D6) — the card's answer to "which of the three #142 is this?"
   const slug = repoSlug(r);
   const rc = linkOrText(repoUrl(r), "chip repo", repoShort(slug));

@@ -33,14 +33,19 @@
 # `master` and runs this same full rebuild. The GitLab UI "Run pipeline" on master is
 # the fallback and behaves identically. No schedule, no cron.
 #
-# publish (task #3) — a vX.Y.Z tag pipeline on THIS project (id 4) alone runs
-# `publish-release`, which snapshot-publishes a curated tree to the public mirror
+# publish (task #3) — only a vX.Y.Z tag pipeline on THIS project (id 4) runs
+# `publish-release` (the managed `instructions-drift` and `docs-facts-check` jobs below
+# carry no `rules:` and so also run on every pipeline that gets created, tags included),
+# which snapshot-publishes a curated tree to the public mirror
 # `gitlab.com/kekrop-lab/agent-core/dashboard`. See scripts/publish-dashboard.sh for
 # the full contract.
 # ---------------------------------------------------------------------------
 
 stages:
   - validate
+  # `verify` is the stage the vendored stack/docs fragment (docs-facts-check, in the managed
+  # block below) hardcodes; without it the whole pipeline fails to create.
+  - verify
   - deploy
   - publish
 
@@ -60,8 +65,7 @@ variables:
   # lives in a project-level CI/CD variable DASHBOARD_API_URL (set to
   # "http://gitlab:8929/api/v4", unprotected so it also reaches unprotected task
   # branches — see the smoke job below), not in this file — build.py reads
-  # DASHBOARD_API_URL ahead of CI_API_V4_URL, see build.py's own precedence comment
-  # and docs/internals.md.
+  # DASHBOARD_API_URL ahead of CI_API_V4_URL, see build.py's own precedence comment.
   # Group auto-discovery root (#10 D2): every project under it, subgroups included,
   # is mined. Adding a repo to the group is the ONLY step to get it on the dashboard.
   # Defaults to the predefined root-namespace variable (task #13) rather than a
@@ -114,11 +118,11 @@ workflow:
 lint:
   stage: validate
   rules:
-    # Branch/MR-gated, same as before task #3 — a vX.Y.Z tag pipeline runs
-    # publish-release only (see the workflow:rules comment above); lint had no
-    # `rules:` of its own before this task, which would otherwise pull it into that
-    # tag pipeline too (a job without `rules:` runs on every pipeline that gets
-    # created, regardless of what workflow:rules matched to create it).
+    # Branch/MR-gated, same as before task #3 — a vX.Y.Z tag pipeline does not run
+    # lint, only publish-release (plus the managed jobs below, which have no `rules:`);
+    # lint had no `rules:` of its own before this task, which would otherwise pull it
+    # into that tag pipeline too (a job without `rules:` runs on every pipeline that
+    # gets created, regardless of what workflow:rules matched to create it).
     - if: '$CI_COMMIT_TAG'
       when: never
     # Task #19: a trigger-sourced rebuild (the in-page "Refresh data" button) reruns
@@ -155,7 +159,7 @@ lint:
     # ALLOWLIST in scripts/publish-dashboard.sh is the single source — never a second
     # copy here. Parse that exact line out of the script, and compare it against
     # `git ls-files` minus the deliberate exclusions (`.claude/**`, `CLAUDE.md`,
-    # `docs/**`, `.mcp.json`, `.worktreeinclude` — none of those ever go public).
+    # `docs/**`, `tests/**`, `.mcp.json`, `.worktreeinclude` — none of those ever go public).
     # `.mcp.json` is agent infrastructure (bootstrap.sh-generated MCP GitLab server
     # registration, one entry per dispatched role) — never part of the published
     # dashboard, so it is excluded here rather than allowlisted; do not "fix" this by
@@ -174,10 +178,10 @@ lint:
         echo "ERROR: could not parse ALLOWLIST out of scripts/publish-dashboard.sh — oracle cannot run" >&2
         exit 1
       fi
-      tracked="$(git ls-files | grep -vE '^(\.claude/|docs/)' | grep -v '^CLAUDE\.md$' | grep -v '^\.mcp\.json$' | grep -v '^\.worktreeinclude$' | sort)"
+      tracked="$(git ls-files | grep -vE '^(\.claude/|docs/|tests/)' | grep -v '^CLAUDE\.md$' | grep -v '^\.mcp\.json$' | grep -v '^\.worktreeinclude$' | sort)"
       if [ "$allowlist" != "$tracked" ]; then
         echo "ERROR: publish allowlist drift — scripts/publish-dashboard.sh's ALLOWLIST no longer" >&2
-        echo "       matches 'git ls-files' minus the deliberate exclusions (.claude/**, CLAUDE.md, docs/**, .mcp.json, .worktreeinclude)." >&2
+        echo "       matches 'git ls-files' minus the deliberate exclusions (.claude/**, CLAUDE.md, docs/**, tests/**, .mcp.json, .worktreeinclude)." >&2
         echo "       A tracked file must be either added to ALLOWLIST (goes public) or to the" >&2
         echo "       exclusion list above (stays private) — never left unaccounted for." >&2
         echo "--- ALLOWLIST (scripts/publish-dashboard.sh) ---" >&2
@@ -187,14 +191,41 @@ lint:
         exit 1
       fi
 
+# --- validate: unit tests (task #115) ----------------------------------------
+# The project's test harness: Python stdlib `unittest` and Node's built-in `node:test`,
+# both under tests/. No pip, no npm, no package.json, no browser download — the same
+# registry-light pattern as the other jobs (the stock python alpine image plus the alpine
+# `nodejs` package). Either runner exiting non-zero fails the job; an explicit
+# `set -e` makes the first red runner stop the job.
+# The quoted node glob is expanded by node itself (a bare `tests/` directory argument is
+# treated as a module path and fails on Node 24); it stays pinned to tests/.
+unit:
+  stage: validate
+  rules:
+    # Same gating as `lint`: no tag pipeline, and no trigger-sourced master rebuild
+    # (the merged commit already passed this gate in its MR).
+    - if: '$CI_COMMIT_TAG'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "trigger"'
+      when: never
+    - when: on_success
+  script:
+    # bash + git: the publish-script and allowlist-oracle tests run the real script and a real
+    # repository (CI-PIPE-5); without them those tests would be skipped, not run.
+    - apk add --no-cache nodejs bash git >/dev/null
+    - |
+      set -e
+      python -m unittest discover -s tests -v
+      node --test "tests/**/*.test.mjs"
+
 # --- validate: a real mine against the live API ------------------------------
 # Runs on MR and task-branch pipelines only; on master the `pages` job below does the
 # same mine for real, so repeating it here would just double the API load.
 smoke:
   stage: validate
   rules:
-    # A vX.Y.Z tag pipeline runs publish-release only (see the workflow:rules comment
-    # above) — without this, smoke would still run there too: $CI_COMMIT_BRANCH is
+    # A vX.Y.Z tag pipeline does not run smoke (it runs publish-release, plus the managed
+    # jobs below that have no `rules:`) — without this, smoke would still run there too: $CI_COMMIT_BRANCH is
     # unset on a tag pipeline, so the master-exclusion rule below does not catch it.
     - if: '$CI_COMMIT_TAG'
       when: never
@@ -347,9 +378,54 @@ publish-release:
     - apk add --no-cache git curl jq bash >/dev/null
     - bash scripts/publish-dashboard.sh
 
+# --- validate: release-checkpoint rendering check (task #120) ----------------
+# Nothing else in CI opens the page: a `render()` exception once blanked the published
+# dashboard through eleven merges (#79). A real browser is too heavy for every MR, so it
+# runs at the release checkpoint ONLY (`workflow_overrides.md` §5, the expensive tier) and
+# blocks the release the same way a failing expensive-tier job blocks one elsewhere:
+#   * the push pipeline of a `chore/release-vX.Y.Z` branch (before its MR exists),
+#   * that branch's merge request into `master`,
+#   * the `vX.Y.Z` tag pipeline.
+# Never a task branch, an ordinary MR or a `master` push. `allow_failure: false` is the
+# default, written out because the blocking IS the point of the job.
+#
+# Headless Chromium and Node come from `apk`, installed HERE and nowhere else (the per-MR
+# `unit` job's image stays browser-free); no npm and no pip - the DevTools protocol is
+# spoken by tests/render/render_check.mjs over Node's built-in WebSocket. That script
+# asserts (a) zero uncaught exceptions / console errors / load error on the real mined
+# data.json, (b) the populated structure of a committed fixture (PG-RND-1..4) and (c) the
+# no-data state of an empty data.json (PG-RND-5). It is not a `*.test.mjs` file, so `unit`
+# never collects it. The real mine needs DASHBOARD_API_TOKEN exactly as `smoke` does.
+render-check:
+  stage: validate
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^chore\/release-v\d+\.\d+\.\d+$/ && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^chore\/release-v\d+\.\d+\.\d+$/'
+  script:
+    - |
+      set -e
+      if [ -z "$DASHBOARD_API_TOKEN" ]; then
+        echo "ERROR: DASHBOARD_API_TOKEN is not available to this job - the real-data leg cannot mine." >&2
+        exit 1
+      fi
+      apk add --no-cache chromium nodejs >/dev/null
+      mkdir -p public
+      cp index.html public/
+      DASHBOARD_OUT="$CI_PROJECT_DIR/public/data.json" python build.py
+      python ci/check_data.py public/data.json
+      node tests/render/render_check.mjs --real public/data.json
+  artifacts:
+    # The mined data.json the browser was pointed at, kept also when the job is red.
+    when: always
+    paths:
+      - public
+    expire_in: 1 week
+
 # >>> agent-core managed block (bootstrap.sh) — do not edit inside >>>
 # Regenerated by agent-core's bootstrap.sh on every sync of the `tooling`
-# layer (currently agent-core@v2.0.16). Anything written INSIDE this block is
+# layer (currently agent-core@v2.15.1). Anything written INSIDE this block is
 # lost on the next sync — keep your own jobs outside it.
 #
 # instructions-drift runs the VENDORED drift guard and reads nothing but files
@@ -393,4 +469,26 @@ sync-instructions:
   script:
     - apk add --no-cache bash git coreutils nodejs curl >/dev/null
     - bash .claude/tooling/sync-instructions.sh
+
+# --- CI fragment from layer 'stack/docs': stack/docs/ci/docs-facts.yml (spliced verbatim) ---
+# docs-facts-check — this layer's blocking CI check over the whole governed docs corpus.
+# Runs the vendored checker's `check` command (stack/docs/docs-facts.md, section 7) on every
+# pipeline, merge-request and default branch alike: it fails on a parser violation, a stale or
+# orphaned fact, a malformed lock, missing requirement coverage or an invalid
+# .claude/docs-facts.json. There is deliberately no report-only mode and no rules: filter — a
+# project that selects the layer migrates its docs in the same merge request (init, then the
+# Tech-Writer pass), so the first pipeline is green.
+#
+# `check` reads only files already in the repository (no git history, no network), so the job
+# needs nothing but Node: a bare alpine image plus its `nodejs` package, installed on every run
+# for the same reason the managed instructions-drift job installs its packages instead of
+# pinning a registry image a consumer may not have. `interruptible: true` because the job only
+# reads and reports — a superseded pipeline's run is safe to kill.
+docs-facts-check:
+  stage: verify
+  interruptible: true
+  image: alpine:3.20
+  script:
+    - apk add --no-cache nodejs >/dev/null
+    - node .claude/stack/docs/tooling/docs-facts.cjs check
 # <<< agent-core managed block (bootstrap.sh) <<<

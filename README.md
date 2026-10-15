@@ -8,7 +8,7 @@ self-contained page, no server, no database, no external resource.
 > **This is a public snapshot mirror.** Development happens on a private GitLab instance; each
 > `vX.Y.Z` release publishes one synthetic commit here with a curated file set (see below) — this
 > mirror carries no branch/task history, and its own CI is disabled. Internal design notes live in
-> [`docs/internals.md`](docs/internals.md) and are deliberately not part of this snapshot.
+> the fact-checked `docs/` tree and are deliberately not part of this snapshot.
 
 ## What the page shows
 
@@ -26,7 +26,9 @@ those five fields is a measured number and its family resolves in the table — 
 unresolvable family (never guessed at a neighbouring one's rate), excludes that dispatch whole. Tile
 captions are kept short; coverage statements (which dispatches or tasks contributed to each figure)
 remain visible in the caption, while longer explanations live in tooltips behind an "i" control — focus
-or hover the button to see it, and press Escape to dismiss. Some tooltips — the Tokens tile's composition bar segments and the Pipelines chart
+or hover the button to see it, and press Escape to dismiss. When a breakdown tile covers only part
+of its units, its hover tip states "covers N of M" with the unit the metric measures — dispatches,
+or reports for the time metric over repository. Some tooltips — the Tokens tile's composition bar segments and the Pipelines chart
 segments — are keyboard-reachable; the per-task stage bar deliberately is not (its segments carry no
 information found elsewhere). Every currency figure on the page sits beside a visible "rates as of"
 caption. The legend acts as the page's filter — click a value to hide it everywhere (tiles, charts,
@@ -34,6 +36,11 @@ and Tasks alike); selections persist per dimension and combine across dimensions
 isolates it across the breakdown block. Task rows show sortable "Waited" and "Execution" columns tracking
 queue time and execution time separately. Every grouping key and every link is repo-qualified — built
 from that record's own `repo.web_url` — because the same task/issue number recurs across projects.
+
+The Trend, Total, Issue rollups and Tasks panels clip their content at a fixed height and offer an
+Expand control only when the content is taller; the check is repeated on window resize, so narrowing
+the window can make it appear. A dropped-report
+group lists "unattributable" first.
 
 The page targets desktop widths from roughly 850 px upward; below that, the sticky filter bar may
 change height when a rebuild goes live.
@@ -70,9 +77,13 @@ Python 3.10+, standard library only — nothing to install. Serve `public/` over
 The miner extracts every non-draft fenced `kekrop-task-report/1` JSON block from each project's
 issue/task notes; it never reads the surrounding prose, and never extends that schema. A mined
 record carries the foreign schema data plus the miner's own envelope (`repo`, `source`, `issue_type`,
-`issue_title`, `state` — the item's GitLab state, `opened`/`closed`).
+`issue_title`, `state` — the item's GitLab state, `opened`/`closed`). An item whose issue number is
+not an integer is kept with a null `issue_title` rather than aborting the mine, and the page treats
+it as having no parent Issue.
 A group whose repos don't leave those comments is honestly empty — no reports, no error, just zero
-records. `data.json` is generated on demand and is **not** committed to this repo. Each
+records. A group where discovery finds zero projects is different: `build.py` exits non-zero rather
+than write an empty `data.json`. `ci/check_data.py` reports a malformed `data.json` shape as `ERROR`
+lines and a non-zero exit, never a traceback. `data.json` is generated on demand and is **not** committed to this repo. Each
 `source.projects[]` entry also carries `tasks_walked`/`tasks_kept`: how many task-typed items the
 mine walked, and how many of those were kept because they carry a report — a report-less Task is
 counted but never mined, and the page states this population as its own line above the summary
@@ -132,10 +143,17 @@ dashboard project only, nothing more.
 | Job | What |
 |---|---|
 | `lint` | syntax + self-contained-page check (no external `src=`/`href=`/`url(...)`/`@import`) |
+| `unit` | the test suite: stdlib `unittest` plus Node's built-in `node:test` — no pip, no npm |
 | `smoke` | a real mine against the live API, then `ci/check_data.py` over the result |
 | `pages` | the same mine, then publish to GitLab Pages — runs only when the group-level `REPORTS_ROOT` variable is unset |
 | `publish-report-host` | the same mine, then copy into a shared report host instead — runs only when `REPORTS_ROOT` is set (an infrastructure choice some GitLab instances make; see the vendored `.claude/publish-layout.md` contract) |
 | `publish-release` | on a `vX.Y.Z` tag, snapshot-publish a curated tree to a public mirror |
+| `render-check` | release pipelines only (the `chore/release-vX.Y.Z` push, its MR to `master`, the `vX.Y.Z` tag): the real `index.html` in headless Chromium — zero exceptions and console errors on a real mine, committed fixtures (populated, empty, a rich one driven through legend, date-range, sort, tooltip and Expand/Collapse interactions) and a failed load; blocking (`allow_failure: false`) |
+
+**Release flow.** A release is cut on `chore/release-vX.Y.Z` from `master`; that branch's pipeline and
+its MR into `master` run `render-check`, the MR merges only on green, and the annotated `vX.Y.Z` tag is
+then created on `master` (its pipeline runs `render-check` again and then `publish-release`). Task
+branches, ordinary MRs and `master` pushes never run it.
 
 **GitLab Pages delay.** If your instance deploys via `pages`, a newly published site is
 often not visible for several minutes after a green pipeline — that gap is the Pages

@@ -310,7 +310,23 @@ def mine_project(project: dict) -> tuple[list, int, int]:
             r["issue_type"] = issue.get("issue_type")
             r["state"] = issue.get("state")
             parent_iid = r.get("issue")
-            r["issue_title"] = title_by_iid.get(parent_iid) if parent_iid is not None else None
+            # MINE-ENV-6: only a real integer is looked up. bool is an int subclass
+            # and True == 1 / 1.0 == 1 as dict keys (they would resolve Issue #1's
+            # title), and a list/dict is an unhashable key (TypeError would abort
+            # the whole mine). Any other non-null value keeps the record as mined,
+            # gets a null title and a warning naming it.
+            if parent_iid is None:
+                r["issue_title"] = None
+            elif isinstance(parent_iid, int) and not isinstance(parent_iid, bool):
+                r["issue_title"] = title_by_iid.get(parent_iid)
+            else:
+                r["issue_title"] = None
+                print(
+                    f"WARNING: {project['slug']} task {r.get('task', '<unknown-task>')}: "
+                    f"field 'issue' expected an integer, found "
+                    f"{type(parent_iid).__name__} ({parent_iid!r}) — issue_title set to null",
+                    file=sys.stderr,
+                )
         return found
 
     # The notes fetch is one round-trip per item; do them concurrently so a
@@ -349,6 +365,13 @@ def main() -> int:
               "unauthenticated request will likely 401.", file=sys.stderr)
 
     projects = discover_projects()
+    if not projects:
+        # A successful listing with zero projects is a wrong/unreadable group, not an
+        # empty dashboard. Stop before OUT is opened so nothing is published (MINE-DISC-7).
+        raise SystemExit(
+            f"group {GROUP} has no projects: GET {API}/groups/"
+            f"{urllib.parse.quote(str(GROUP), safe='')}/projects returned an empty list"
+        )
     print(f"discovered {len(projects)} project(s) in group {GROUP} at {API}", file=sys.stderr)
 
     reports: list = []

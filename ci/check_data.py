@@ -73,7 +73,11 @@ def main(argv: list[str]) -> int:
             data = json.load(fh)
     except OSError as exc:
         fail(f"cannot read {path}: {exc}")
-    except json.JSONDecodeError as exc:
+    except (ValueError, RecursionError) as exc:
+        # ValueError covers JSONDecodeError, UnicodeDecodeError (bytes that are not
+        # UTF-8) and the interpreter's integer-digit limit on a huge number literal;
+        # RecursionError is a deeply nested array/object. All are "text that does not
+        # parse" and must end in an ERROR line, never a traceback (DCHK-32).
         fail(f"{path} is not valid JSON: {exc}")
 
     if not isinstance(data, dict):
@@ -88,7 +92,9 @@ def main(argv: list[str]) -> int:
         fail(f"{path}: missing 'pipeline_id' key (must be present, null when "
              f"CI_PIPELINE_ID was unset)")
     pipeline_id = data.get("pipeline_id")
-    if pipeline_id is not None and not isinstance(pipeline_id, int):
+    # bool is an int subclass in Python; `true`/`false` is not a pipeline id.
+    if pipeline_id is not None and (not isinstance(pipeline_id, int)
+                                    or isinstance(pipeline_id, bool)):
         fail(f"{path}: pipeline_id must be an int or null, got "
              f"{type(pipeline_id).__name__}")
     if "pipeline_url" not in data:
@@ -130,7 +136,12 @@ def main(argv: list[str]) -> int:
                 fail(f"{path}: rebuild.read_token, when present, must be a "
                      f"non-empty string, got {read_token!r}")
 
-    source = data.get("source") or {}
+    # DCHK-32: every container is shape-checked before it is read, so a wrong shape is
+    # an ERROR line and never an AttributeError/TypeError traceback. An ABSENT source
+    # keeps falling through to the source.projects message below (DCHK-14).
+    source = data.get("source", {})
+    if not isinstance(source, dict):
+        fail(f"{path}: 'source' must be an object, got {type(source).__name__}")
     projects = source.get("projects")
     # An empty project list means discovery itself failed (auth, group path, or a
     # group that really has no projects) — the dashboard would render an empty page
@@ -143,17 +154,29 @@ def main(argv: list[str]) -> int:
     # carry a report. Both must be present, non-negative ints, and kept <= walked
     # — a missing or zeroed count would let the page silently state an empty
     # population instead of failing the job (AGENTS.md Part 2 §1).
-    for p in projects:
-        slug = (p or {}).get("slug") or "(unknown project)"
+    for i, p in enumerate(projects):
+        if not isinstance(p, dict):
+            fail(f"{path}: source.projects[{i}] must be an object, got {type(p).__name__}")
+        # DCHK-33: slug is a grouping key below, so a list/object (unhashable) or any
+        # other non-string must never get that far. `id` is optional here (the
+        # counters facts never required it) but, once present, must be the int
+        # build.py copies from the API (bool is an int subclass and is not an id).
+        slug = p.get("slug")
+        if not isinstance(slug, str) or not slug:
+            fail(f"{path}: source.projects[{i}].slug must be a non-empty string, "
+                 f"got {type(slug).__name__}")
+        if "id" in p and (not isinstance(p["id"], int) or isinstance(p["id"], bool)):
+            fail(f"{path}: source.projects[{i}] ({slug!r}) id must be an integer, "
+                 f"got {type(p['id']).__name__}")
         for key in ("tasks_walked", "tasks_kept"):
-            if key not in (p or {}):
+            if key not in p:
                 fail(f"{path}: source.projects[{slug!r}] has no {key!r} key")
-            value = (p or {}).get(key)
+            value = p.get(key)
             if not isinstance(value, int) or isinstance(value, bool) or value < 0:
                 fail(f"{path}: source.projects[{slug!r}].{key} must be a "
                      f"non-negative int, got {value!r}")
-        walked = (p or {}).get("tasks_walked")
-        kept = (p or {}).get("tasks_kept")
+        walked = p.get("tasks_walked")
+        kept = p.get("tasks_kept")
         if kept > walked:
             fail(f"{path}: source.projects[{slug!r}]: tasks_kept={kept} exceeds "
                  f"tasks_walked={walked}")
@@ -168,11 +191,29 @@ def main(argv: list[str]) -> int:
     # different #142 apart, nor build a correct task/MR link (#10 D3). A record missing
     # it is a miner bug, not a data quirk — fail rather than render ambiguous links.
     for i, r in enumerate(reports):
-        repo = (r or {}).get("repo") or {}
+        if not isinstance(r, dict):
+            fail(f"{path}: reports[{i}] must be an object, got {type(r).__name__}")
+        task = r.get("task")
+        # An ABSENT repo keeps the "no repo annotation" message below (DCHK-20); a
+        # present one of the wrong shape (null included) is a shape error (DCHK-32).
+        repo = r.get("repo", {})
+        if not isinstance(repo, dict):
+            fail(f"{path}: reports[{i}] (task {task}) repo must be an object, "
+                 f"got {type(repo).__name__}")
         missing = [k for k in ("id", "slug", "web_url") if not repo.get(k)]
         if missing:
-            fail(f"{path}: reports[{i}] (task {(r or {}).get('task')}) "
+            fail(f"{path}: reports[{i}] (task {task}) "
                  f"has no repo annotation ({', '.join(missing)} missing)")
+        # DCHK-33: the types the miner writes. A truthy value can still be a list,
+        # which would crash the slug grouping below.
+        repo_id = repo["id"]
+        if not isinstance(repo_id, int) or isinstance(repo_id, bool):
+            fail(f"{path}: reports[{i}] (task {task}) repo.id must be an integer, "
+                 f"got {type(repo_id).__name__}")
+        for key in ("slug", "web_url"):
+            if not isinstance(repo[key], str):
+                fail(f"{path}: reports[{i}] (task {task}) repo.{key} must be a "
+                     f"non-empty string, got {type(repo[key]).__name__}")
 
     # `issue_type` (#45) is the miner's own envelope field — the GitLab work-item
     # type ("task" | "issue" | ...) of the item the report was posted on, never taken
@@ -256,7 +297,7 @@ def main(argv: list[str]) -> int:
     # here for a defect nobody here can touch. A malformed report from this
     # repository's own tracker is our own regression and fails the job; one
     # from any other repository is reported loudly (count, repo, task iids,
-    # field names) on stdout, where every `smoke` job log shows it, and never
+    # field names) on stderr, where every `smoke` job log shows it, and never
     # fails. index.html applies the identical rule (malformedFields()) to
     # quarantine such a record out of the rendered population, so a green
     # pipeline keeps meaning what it always meant: the site would not publish
@@ -293,7 +334,7 @@ def main(argv: list[str]) -> int:
             f"own tracker ({SELF_PROJECT_PATH}) (tasks: {tasks}; fields: {all_fields})"
         )
 
-    per_repo = ", ".join(f"{p.get('slug')}={p.get('reports')}" for p in projects)
+    per_repo = ", ".join(f"{p['slug']}={p.get('reports')}" for p in projects)
     print(f"OK: {len(reports)} report(s) from {len(projects)} project(s) [{per_repo}]")
     return 0
 
