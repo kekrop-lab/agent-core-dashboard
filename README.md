@@ -12,13 +12,17 @@ self-contained page, no server, no database, no external resource.
 
 ## What the page shows
 
-A Tasks section with a sortable table grouped by Issue; charted breakdowns across four dimensions
+A Tasks section with a sortable table grouped by Issue — each Issue group row keeps its header text and also
+shows Σ totals under the Execution, Waited, Problems and Cost columns (`covers c/n` when only some of its
+tasks are measured); charted breakdowns across four dimensions
 (repository, model, role, and stage) with metrics (count, tokens, time) whose labels vary by dimension;
 a "Trend by closing day" chart that surfaces work patterns; and a "Pipelines — success / failure" chart
 showing pipeline health. Summary tiles are grouped into two blocks: **Totals** (eight tiles summing Tasks,
 Dispatches, Tokens with composition breakdown, Problems found, Commits, Lines of code, Tests added, and
 Cost) and **Averages** (six medians — Tokens / task, Cost / task, Execution time, Lines of code / task,
-Pipelines / task, Commits / task — plus Rework percentage and Waited time, which is a mean). A bucket with no measured
+Pipelines / task, Commits / task — plus Rework percentage and Waited time, which is a mean). Execution
+time is the agents' pure working time: the sum of a report's dispatch windows (`ended - started`), measured
+only when every dispatch is timed. A bucket with no measured
 tokens, or no priceable dispatch, shows an explicit absence rather than a zero. Cost is computed in the
 page from the raw per-dispatch token split (`input`/`output`/`cache_read`/`cache_write`/`cache_write_1h`)
 against a dated, hardcoded rate table keyed by `model.family`; a dispatch prices only when every one of
@@ -33,8 +37,8 @@ segments — are keyboard-reachable; the per-task stage bar deliberately is not 
 information found elsewhere). Every currency figure on the page sits beside a visible "rates as of"
 caption. The legend acts as the page's filter — click a value to hide it everywhere (tiles, charts,
 and Tasks alike); selections persist per dimension and combine across dimensions. Hovering a series
-isolates it across the breakdown block. Task rows show sortable "Waited" and "Execution" columns tracking
-queue time and execution time separately. Every grouping key and every link is repo-qualified — built
+isolates it across the breakdown block. Task rows show sortable "Waited", "Execution" and "Cost" columns: queue
+time, dispatch-window working time and per-task cost (measured only when every dispatch is priced). Every grouping key and every link is repo-qualified — built
 from that record's own `repo.web_url` — because the same task/issue number recurs across projects.
 
 The Trend, Total, Issue rollups and Tasks panels clip their content at a fixed height and offer an

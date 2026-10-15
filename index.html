@@ -292,7 +292,7 @@
      scrolling wall (#42's own "must reflow usefully" constraint). */
   .tt-head, .tt-row{
     display:grid; align-items:center; gap:8px; padding:6px 4px;
-    grid-template-columns: 28px minmax(64px,84px) 132px 1fr 76px 76px 64px 88px 78px;
+    grid-template-columns: 28px minmax(64px,84px) 132px 1fr 76px 76px 64px 72px 88px 78px;
   }
   .tt-head{
     position:sticky; top:0; z-index:2; background:var(--panel);
@@ -314,9 +314,17 @@
   .routedots{display:inline-flex; gap:3px; overflow:hidden}
   .taskgroup{margin-bottom:4px}
   .taskgroup > summary{
-    cursor:pointer; list-style:none; display:flex; align-items:center; gap:10px;
-    flex-wrap:wrap; padding:8px 6px; background:var(--track); border-radius:8px; font-size:12.5px;
+    cursor:pointer; list-style:none; display:grid; align-items:center; gap:8px;
+    padding:8px 4px; background:var(--track); border-radius:8px; font-size:12.5px;
+    /* Same column template as .tt-row, but the first four columns (caret..route)
+       are one lead cell: the totals line up under their own columns (PG-RND-14). */
+    grid-template-columns: minmax(0,1fr) 76px 76px 64px 72px 88px 78px;
   }
+  .taskgroup > summary .grouplead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0; padding-left:2px}
+  .taskgroup > summary .gt-cell{display:flex; flex-direction:column; align-items:flex-start; font-weight:600; color:var(--ink)}
+  .taskgroup > summary .gt-cell::before{content:none}
+  .taskgroup > summary .gt-val::before{content:"Σ "; color:var(--muted); font-weight:400}
+  .taskgroup > summary .gt-cov{font-size:10px; font-weight:400; color:var(--muted); line-height:1.2}
   .taskgroup > summary::-webkit-details-marker{display:none}
   .taskgroup > summary .caret{color:var(--muted); font-size:10px; transition:transform .15s}
   .taskgroup[open] > summary .caret{transform:rotate(90deg)}
@@ -340,6 +348,15 @@
       text-transform:uppercase; letter-spacing:.03em; flex:none; margin-right:8px;
     }
     .tt-detail{padding-left:6px}
+    /* Issue row: lead on its own line, the totals as label:value lines below. */
+    .taskgroup > summary{grid-template-columns:1fr}
+    .taskgroup > summary .gt-empty{display:none}
+    .taskgroup > summary .gt-cell{flex-direction:row; flex-wrap:wrap; justify-content:space-between; gap:2px 8px; padding:0 4px 0 28px}
+    .taskgroup > summary .gt-cell::before{
+      content:attr(data-label); color:var(--muted); font-size:11px; font-weight:400;
+      text-transform:uppercase; letter-spacing:.03em; margin-right:auto;
+    }
+    .taskgroup > summary .gt-val::before{content:none}
   }
 
   /* generic muted caption line, usable outside .tile (.sub is scoped to .tile .sub) */
@@ -758,18 +775,14 @@ const modelColor = key => MODEL_COLOR.get(key) || "var(--gray)";
 // tokens) land in an explicit "other" bucket — never silently dropped.
 const ROLE_STAGE = { coder:"impl", devops:"impl", reviewer:"review", qa:"verify", runner:"verify" };
 
-// Single definition of "execution time" for the whole page (#35, #31): the sum of
-// timing.stage_seconds for the work stages only. An ALLOWLIST, not an exclusion
-// list — an exclusion list is exactly how #35's defect got in: a stage nobody
-// anticipated ("closed") silently counted as work. Both the summary tile
-// (executionSeconds()) and the per-task stage bar (taskCard) read this one
-// constant; neither may derive its own filter.
+// The work stages: the per-task stage bar (taskCard) draws only these. An
+// ALLOWLIST, not an exclusion list — a stage nobody anticipated ("closed")
+// must never silently count as work. They no longer drive execution time (that
+// is the sum of dispatch windows, executionSeconds()).
 const EXECUTION_STAGES = ["planning","impl","tests","review","verify"];
-// Everything that is queue/wait time, not execution: "ready" (queued, admissible)
+// Everything that is queue/wait time, not work: "ready" (queued, admissible)
 // and "awaiting-answer" (parked on the user) are queue time exactly like
-// "backlog" is; "closed" is the terminal no-op stage. Queue time is not deleted
-// from the page (it moves to its own panel in #40) — this list only says what
-// execution time must NOT include.
+// "backlog" is; "closed" is the terminal no-op stage. waitSeconds() sums these.
 const NON_EXECUTION_STAGES = ["backlog","ready","awaiting-answer","closed"];
 // Bucket universe for the breakdown engine's "stage" dimension (#49): the SAME two
 // arrays above, never a third stage list. Order here doubles as the dimension's own
@@ -784,7 +797,7 @@ const STAGE_VOCAB = EXECUTION_STAGES.concat(NON_EXECUTION_STAGES);
 // This is STAGE_VOCAB itself with the one exclusion named ONCE, not a third stage
 // list: breakdownSeries()/bdSortKeys()/bdRowValues() read this constant for the
 // "stage" dimension instead of STAGE_VOCAB directly. Nothing else on the page is
-// affected — the per-task stage bar and executionSeconds()/waitSeconds() keep
+// affected — the per-task stage bar and waitSeconds() keep
 // reading EXECUTION_STAGES/NON_EXECUTION_STAGES (and so keep counting "backlog")
 // exactly as before.
 const BD_STAGE_VOCAB = STAGE_VOCAB.filter(s => s !== "backlog");
@@ -1095,6 +1108,22 @@ function dispatchCost(d){
   if (parts == null) return null;
   return parts.input + parts.output + parts.cacheRead + parts.cacheWrite;
 }
+// Cost of one task (PG-TASK-5), or null when unmeasured: the sum of its
+// dispatch costs, taken only when the task has at least one dispatch and EVERY
+// dispatch is priced — never a sum over just the priced ones. The one
+// definition behind the Cost / task tile, the Cost column and its Issue-row
+// total, so no second pricing path exists.
+function taskCost(r){
+  const ds = r.dispatches || [];
+  if (!ds.length) return null;
+  let sum = 0;
+  for (const d of ds){
+    const c = dispatchCost(d);
+    if (c == null) return null;
+    sum += c;
+  }
+  return sum;
+}
 // Volume-side counterpart to dispatchCostParts()'s all-or-nothing gate (#84):
 // true only when every one of the five raw split fields is a genuine number
 // AND the cache_write_1h subset does not exceed cache_write — the same
@@ -1332,20 +1361,27 @@ function wallSeconds(r){
   if (!t.created || !t.closed) return null;
   return (new Date(t.closed) - new Date(t.created))/1000;
 }
-// Execution time for one report (#151, redefined #35): the sum of
-// timing.stage_seconds restricted to EXECUTION_STAGES — an allowlist, so a
-// stage_seconds key this page has never seen before (like "closed" turned out
-// to be) is dropped by construction instead of silently counting as work.
-// Returns null when the report has no stage_seconds object at all (an honest
-// gap — such a report is skipped by callers, never counted as 0 execution).
+// Execution time for one report (#151, redefined #134): the agents' working
+// time — the sum over r.dispatches of (ended - started) seconds. Measured only
+// when the report has at least one dispatch AND every dispatch has both
+// timestamps parseable with ended >= started; otherwise null (unmeasured,
+// never 0) — "whole task or nothing", so a partly timed task is never
+// under-reported. timing.stage_seconds is label-time (it counts a halted run
+// as work) and plays no part here.
 function executionSeconds(r){
-  const ss = (r.timing||{}).stage_seconds;
-  if (!ss) return null;
-  return Object.entries(ss).reduce((a,[s,v]) => EXECUTION_STAGES.includes(s) ? a + v : a, 0);
+  const ds = r.dispatches;
+  if (!Array.isArray(ds) || !ds.length) return null;
+  let sum = 0;
+  for (const d of ds){
+    const s = d ? dispatchSeconds(d) : null;
+    if (s == null || s < 0) return null;
+    sum += s;
+  }
+  return sum;
 }
-// Waited time for one report (#55): executionSeconds()'s NON_EXECUTION_STAGES
-// counterpart, same allowlist discipline (a stage key neither list names is
-// dropped, not guessed into either side) and the same honest-gap null when the
+// Waited time for one report (#55): the NON_EXECUTION_STAGES sum, same
+// allowlist discipline (a stage key neither list names is dropped, not guessed
+// into either side) and the same honest-gap null when the
 // report carries no stage_seconds at all. This is the per-task figure the old
 // "Wait vs work" panel only ever showed aggregated; the definition itself is
 // unchanged — same two vocab arrays, same "sum of stage_seconds" formula.
@@ -2104,7 +2140,7 @@ const BD_METRICS    = ["tasks","tokens","time"];
 // "tasks" (that one sums to the task total; this one can sum to more, one task per
 // stage it touched) — labelled "Stage visits" rather than reusing either existing
 // word. Its "time" is the stage's OWN stage_seconds, queue stages included, so it is
-// neither "Execution time" (allowlisted to work stages only) nor "Dispatch time"
+// neither "Execution time" (sum of dispatch windows) nor "Dispatch time"
 // (there is no per-dispatch stage_seconds) — labelled "Stage time".
 function bdMetricLabel(metric, dimension){
   if (metric === "tasks"){
@@ -2132,9 +2168,9 @@ function bdMetricTip(metric, dimension){
     return "The number of dispatches, not tasks — one task can span several models/roles, so the total can exceed the task count.";
   }
   if (metric === "tokens") return "Total tokens consumed, summed across dispatches with a known token count.";
-  if (dimension === "repo")  return "Total time spent in execution stages only (queue time excluded), summed per task.";
+  if (dimension === "repo")  return "Agents' working time: the sum of dispatch windows (ended − started), summed per task. Tasks with any dispatch untimed are not counted.";
   if (dimension === "stage") return "Total time this stage itself took, queue stages included — not limited to execution stages.";
-  return "Total wall time from dispatch start to end, summed across dispatches — a different measure from execution time.";
+  return "Total wall time from dispatch start to end, summed across dispatches with both timestamps — unlike Execution time, a partly timed task still contributes its timed dispatches.";
 }
 
 // Bucket key for one (report[, dispatch]) pair under a dimension. `d` is unused for
@@ -2223,7 +2259,7 @@ function breakdownSeries(rows, dimension, metric){
         return;
       }
       // metric === "time": executionSeconds() (#35) per report — the repo dimension's
-      // own unit, an allowlisted sum of stage_seconds.
+      // own unit, the sum of the report's dispatch windows.
       b.total++;
       const e = executionSeconds(r);
       if (e != null){ b.covered++; b.value += e; }
@@ -2252,8 +2288,7 @@ function breakdownSeries(rows, dimension, metric){
     } else {
       // "tasks" and "time" both read timing.stage_seconds directly. A report with no
       // stage_seconds object at all is an honest gap and contributes to NO bucket —
-      // never a silent 0 — exactly like executionSeconds() already treats a missing
-      // object. A stage_seconds key outside BD_STAGE_VOCAB is dropped, not routed to
+      // never a silent 0. A stage_seconds key outside BD_STAGE_VOCAB is dropped, not routed to
       // an "other" bucket (#49's own "do not introduce a third stage list") — this
       // is also how "backlog" itself is dropped from this dimension's bucket
       // universe (#61): BD_STAGE_VOCAB already excludes it, so this one check both
@@ -2272,8 +2307,8 @@ function breakdownSeries(rows, dimension, metric){
             b.total++; b.covered++; b.value++;
             return;
           }
-          // metric === "time": the stage's OWN seconds. Unlike executionSeconds()
-          // this is NOT restricted to EXECUTION_STAGES — every vocabulary stage,
+          // metric === "time": the stage's OWN seconds. Not restricted to the
+          // work stages — every vocabulary stage,
           // queue stages included, is a legitimate bucket here, since the point
           // of this dimension is exactly to show where a task's time went, queue
           // time included (#49).
@@ -2294,8 +2329,9 @@ function breakdownSeries(rows, dimension, metric){
         return;
       }
       // metric === "time": dispatchSeconds() (started/ended wall time) — there is no
-      // per-dispatch stage_seconds, so this is a DIFFERENT measurement from
-      // executionSeconds() and is labelled "Dispatch time", never "Execution time".
+      // per-dispatch stage_seconds. Same windows as executionSeconds(), but the unit is
+      // the dispatch: a partly timed task still contributes its timed dispatches,
+      // so it is labelled "Dispatch time", never "Execution time".
       b.total++;
       const s = dispatchSeconds(d);
       if (s != null){ b.covered++; b.value += s; }
@@ -3063,9 +3099,7 @@ function renderTiles(rows){
   // price. A schema with no split at all, or a mine dominated by an
   // unresolvable family, leaves this at zero coverage — an honest absence
   // (rendered "—" below), never a guessed total or a $0.
-  const perTaskCost = rows
-    .filter(r => (r.dispatches||[]).length && (r.dispatches||[]).every(d => dispatchCost(d) != null))
-    .map(r => r.dispatches.reduce((a,d)=>a+dispatchCost(d),0));
+  const perTaskCost = rows.map(taskCost).filter(v => v != null);
 
   // Legitimately dispatch-less tasks (#101, widened #109): a Task that
   // shipped a decision instead of a diff — or an Architect-executed tracker
@@ -3141,10 +3175,9 @@ function renderTiles(rows){
     if (taskHasRework) reworkTasks++;
   });
 
-  // Execution time (#151, redefined #35), NOT wall-clock: sum of EXECUTION_STAGES
-  // seconds only — "ready" (queued/admissible) and "awaiting-answer" (parked on
-  // the user) are queue time, not work, exactly like "backlog" already was. A
-  // report without stage_seconds is skipped entirely, never folded in as a 0.
+  // Execution time (#151, redefined #134), NOT wall-clock: the agents' working
+  // time, the sum of dispatch windows. A report not wholly measured is skipped
+  // entirely, never folded in as a 0.
   const execs = rows.map(executionSeconds).filter(v => v != null);
   // Waited reuses the page's own waitSeconds() (NON_EXECUTION_STAGES) — never a
   // second definition of queue time. Shown as a MEAN, not a median: its median
@@ -3235,7 +3268,8 @@ function renderTiles(rows){
       `${reworkTasks}/${rows.length} tasks reworked`,
       "Share of Tasks with at least one rework-kind dispatch — out of all Tasks in this filter."
       + (knownTokDisp ? ` Rework's own share of known tokens: ${(100*reworkTokens/knownTokDisp).toFixed(1)}%.` : "")],
-    ["Execution", fmtDur(median(execs)), covSub(execs.length, rows.length)],
+    ["Execution", fmtDur(median(execs)), covSub(execs.length, rows.length),
+      "Agents' working time per Task: the sum of its dispatch windows (ended − started), median. A Task with no dispatch, or any dispatch without both timestamps, is not counted."],
     ["Waited", fmtDur(mean(waits)),
       ["mean, not median"].concat(waits.length < rows.length ? [`covers ${waits.length}/${rows.length}`] : []).join(" · ")],
     // Lines of code / task (#86): median lines TOUCHED (added + removed) —
@@ -4226,6 +4260,7 @@ const TASK_COLUMNS = [
   {key:"exec",      label:"Execution",  sortable:true,  value:executionSeconds},
   {key:"wait",      label:"Waited",     sortable:true,  value:waitSeconds},
   {key:"tokens",    label:"Tokens",     sortable:true,  value:taskTokens},
+  {key:"cost",      label:"Cost",       sortable:true,  value:taskCost},
   {key:"pipelines", label:"Pipelines",  sortable:true,  value:r => { const p = pipeSummary(r); return p.all ? p.ok / p.all : null; }},
   {key:"problems",  label:"Problems",   sortable:true,  value:r => reviewProblemsOf(r) + qaProblemsOf(r)},
 ];
@@ -4364,6 +4399,10 @@ function taskRowNode(r){
   tokCell.textContent = fmtTokens(taskTokens(r));
   row.appendChild(tokCell);
 
+  const costCell = el("div","tt-cell"); costCell.dataset.label = "Cost"; costCell.setAttribute("role","cell");
+  costCell.textContent = fmtCost(taskCost(r));
+  row.appendChild(costCell);
+
   const pipeCell = el("div","tt-cell"); pipeCell.dataset.label = "Pipelines"; pipeCell.setAttribute("role","cell");
   const pipe = pipeSummary(r);
   pipeCell.textContent = pipe.all ? `${pipe.ok}/${pipe.all}` : "—";
@@ -4411,6 +4450,41 @@ function taskRowNode(r){
   return frag;
 }
 
+// Issue-row totals (PG-RND-14): for each summed column, the sum over the
+// group's SHOWN tasks for which the metric is measured, plus c (measured) and n
+// (shown). Each metric reads the page's one definition (executionSeconds(),
+// waitSeconds(), the problems functions, taskCost()), so a redefinition of any
+// of them flows into the totals unchanged. sum is null when nothing is measured
+// — rendered "—", never 0. Problems are always measured (c === n).
+function sumMeasured(items, fn){
+  let sum = 0, c = 0;
+  items.forEach(r => { const v = fn(r); if (v != null){ sum += v; c++; } });
+  return {sum: c ? sum : null, c, n: items.length};
+}
+function groupTotals(items){
+  return {
+    exec: sumMeasured(items, executionSeconds),
+    wait: sumMeasured(items, waitSeconds),
+    cost: sumMeasured(items, taskCost),
+    problems: sumMeasured(items, r => reviewProblemsOf(r) + qaProblemsOf(r)),
+  };
+}
+// "covers c/n" only when some shown task lacks the metric but at least one has it.
+const totalCovers = t => (t.c > 0 && t.c < t.n) ? `covers ${t.c}/${t.n}` : "";
+const totalText = (t, fmt) => t.sum == null ? "—" : fmt(t.sum);
+
+// One total cell of the Issue row, aligned under its column by the summary's
+// grid (same template as .tt-row). `t` null = a column without a total (empty).
+function totalCell(label, t, fmt){
+  const cell = el("span","tt-cell gt-cell");
+  if (t == null){ cell.classList.add("gt-empty"); return cell; }
+  cell.dataset.label = "Σ " + label;
+  cell.appendChild(el("span","gt-val", totalText(t, fmt)));
+  const cov = totalCovers(t);
+  if (cov) cell.appendChild(el("span","gt-cov", cov));
+  return cell;
+}
+
 // Stable DOM id for one Issue group's <details> — used only as the landing
 // target for the Issue rollups "jump" control (#71 point 3), never as a CSS
 // selector (looked up via getElementById(), so the key's own "/" and ":" need no
@@ -4432,13 +4506,17 @@ function taskGroupNode(key, items){
   });
 
   const sum = el("summary");
-  sum.appendChild(el("span","caret","▶"));
+  // Left part (caret, label, roll-up) spans the grid's first four columns; the
+  // totals then sit under Execution .. Problems (PG-RND-14).
+  const lead = el("span","grouplead");
+  sum.appendChild(lead);
+  lead.appendChild(el("span","caret","▶"));
   const lab = el("span","grouplabel");
   lab.appendChild(document.createTextNode(repoShort(slug) + " · "));
   lab.appendChild(iid === "none"
     ? el("span", null, "no Issue — standalone chore tasks")
     : linkOrText(issueUrl(items[0], iid), null, "Issue #" + iid));
-  sum.appendChild(lab);
+  lead.appendChild(lab);
 
   let tokens = 0, tokKnown = false, pOk = 0, pAll = 0;
   items.forEach(r => {
@@ -4448,7 +4526,14 @@ function taskGroupNode(key, items){
   const rollText = `${items.length} ${items.length === 1 ? "task" : "tasks"}`
     + (tokKnown ? ` · ${fmtTokens(tokens)} tok` : "")
     + (pAll ? ` · ${pOk}/${pAll} pipelines succeeded` : "");
-  sum.appendChild(el("span","grouproll", rollText));
+  lead.appendChild(el("span","grouproll", rollText));
+  const tot = groupTotals(items);
+  sum.appendChild(totalCell("Execution", tot.exec, fmtDur));
+  sum.appendChild(totalCell("Waited", tot.wait, fmtDurDays));
+  sum.appendChild(totalCell("Tokens", null));
+  sum.appendChild(totalCell("Cost", tot.cost, fmtCost));
+  sum.appendChild(totalCell("Pipelines", null));
+  sum.appendChild(totalCell("Problems", tot.problems, v => String(v)));
   det.appendChild(sum);
 
   const body = el("div","taskgroup-body");
@@ -4524,16 +4609,15 @@ function taskCard(r){
   card.appendChild(hd);
 
   // stage time bar — EXECUTION_STAGES only (#42, carried in from #35's own
-  // defect class): the same allowlist executionSeconds() already uses, never
+  // defect class): an allowlist, never
   // an exclusion list — an exclusion list is exactly how
   // #35's original defect got in (`s !== "backlog"` here silently kept
   // counting ready/awaiting-answer/closed as execution work even after #35
-  // fixed the "execution" figure itself, contradicting it). The bar's total
-  // therefore always reconciles with the "execution" meta line below; queue
+  // fixed the "execution" figure itself, contradicting it). Per-stage label time,
+  // unrelated to the "execution" meta line below (dispatch windows); queue
   // time (NON_EXECUTION_STAGES) is never folded into it — it gets its own
   // "waited" meta line below (#55 rework), reading waitSeconds() directly so
-  // it reconciles with the Waited column exactly the way this bar and
-  // "execution" reconcile with the Execution column; "queued (backlog)" is a
+  // it reconciles with the Waited column; "queued (backlog)" is a
   // named subset next to it, never a second total for the same figure.
   const ss = (r.timing||{}).stage_seconds || {};
   const stages = Object.entries(ss).filter(([s]) => EXECUTION_STAGES.includes(s));
@@ -4600,7 +4684,7 @@ function taskCard(r){
   add("time (created→closed)", fmtDur(wallSeconds(r)));
   // Execution time (#151) — same formula as the "Avg execution time" tile, so
   // the tile reconciles by eye against this per-task figure. Omitted (not "0")
-  // when the report has no stage_seconds at all.
+  // when the report is not wholly measured (no dispatches, or one untimed).
   const exec = executionSeconds(r);
   if (exec != null) add("execution", fmtDur(exec));
   // Waited time (#55 rework — a Blocker on MR !53's own review): the row's
