@@ -255,7 +255,7 @@ smoke:
 
 # --- deploy: mine + publish to GitLab Pages (master only) --------------------
 # Free-tier Pages has exactly ONE deployment per project ("latest wins"), which is all
-# this project needs: the whole site is `public/index.html` + `public/data.json`, always
+# this project needs: the whole site is `public/index.html` + `public/data.json` + `public/data-version.json`, always
 # composed from scratch, so there is nothing to clobber.
 #
 # Skipped whenever `REPORTS_ROOT` is set (task #9): `publish-report-host` below takes
@@ -349,7 +349,18 @@ publish-report-host:
       python ci/check_data.py public/data.json
       test -s public/index.html
       mkdir -p "$TARGET"
-      cp -r public/. "$TARGET/"
+      # Publish order is part of the contract (CI-DEP-5): the page first, then data.json,
+      # then the version marker LAST. The page polls the marker during a rebuild wait and
+      # reads data.json only once the marker names its pipeline, so the marker must never
+      # name a run whose data.json is not fully in place. data.json and the marker are
+      # each written under a temporary name INSIDE the slot (the same filesystem, so the
+      # rename is atomic) and then renamed over the target: a reader sees the old file or
+      # the new one, never half of it.
+      cp public/index.html "$TARGET/index.html"
+      for f in data.json data-version.json; do
+        cp "public/$f" "$TARGET/.$f.tmp"
+        mv -f "$TARGET/.$f.tmp" "$TARGET/$f"
+      done
       echo "publish-report-host: published — $TARGET -> http://localhost:8932/$SLOT/"
   artifacts:
     paths:

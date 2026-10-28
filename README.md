@@ -2,7 +2,7 @@
 
 A static dashboard over the per-task **execution reports** produced across a GitLab group:
 `build.py` mines the fenced `kekrop-task-report/1` JSON blocks that a repo's task-close procedure
-leaves as an Issue/Task comment, writes `data.json`, and `index.html` renders it — one
+leaves as an Issue/Task comment, writes `data.json` (plus a tiny `data-version.json` marker beside it), and `index.html` renders it — one
 self-contained page, no server, no database, no external resource.
 
 > **This is a public snapshot mirror.** Development happens on a private GitLab instance; each
@@ -87,7 +87,7 @@ it as having no parent Issue.
 A group whose repos don't leave those comments is honestly empty — no reports, no error, just zero
 records. A group where discovery finds zero projects is different: `build.py` exits non-zero rather
 than write an empty `data.json`. `ci/check_data.py` reports a malformed `data.json` shape as `ERROR`
-lines and a non-zero exit, never a traceback. `data.json` is generated on demand and is **not** committed to this repo. Each
+lines and a non-zero exit, never a traceback. `data.json` and the `data-version.json` marker (`pipeline_id`, `generated_at`) are generated on demand and are **not** committed to this repo; `ci/check_data.py` also checks that the marker agrees with the data file. Each
 `source.projects[]` entry also carries `tasks_walked`/`tasks_kept`: how many task-typed items the
 mine walked, and how many of those were kept because they carry a report — a report-less Task is
 counted but never mined, and the page states this population as its own line above the summary
@@ -138,6 +138,9 @@ a cloner who wants none of this. Additionally:
   waiting message rather than reporting a status it never observed. This is a
   supported (if less informative) state.
 
+While waiting for a refresh, the page polls only the small `data-version.json` marker
+(bypassing caches) and downloads `data.json` once, when the marker names the triggered pipeline.
+
 **Security note:** Both `DASHBOARD_TRIGGER_TOKEN` and `DASHBOARD_READ_TOKEN` are
 written into the published `data.json` and are therefore readable by anyone who can
 access the dashboard. This is inherent to a static page with no server — a reader
@@ -150,7 +153,7 @@ dashboard project only, nothing more.
 | `unit` | the test suite: stdlib `unittest` plus Node's built-in `node:test` — no pip, no npm |
 | `smoke` | a real mine against the live API, then `ci/check_data.py` over the result |
 | `pages` | the same mine, then publish to GitLab Pages — runs only when the group-level `REPORTS_ROOT` variable is unset |
-| `publish-report-host` | the same mine, then copy into a shared report host instead — runs only when `REPORTS_ROOT` is set (an infrastructure choice some GitLab instances make; see the vendored `.claude/publish-layout.md` contract) |
+| `publish-report-host` | the same mine, then copy into a shared report host instead (`index.html` first, then `data.json`, then the `data-version.json` marker last; `data.json` and the marker atomically, `index.html` as a plain copy) — runs only when `REPORTS_ROOT` is set (an infrastructure choice some GitLab instances make; see the vendored `.claude/publish-layout.md` contract) |
 | `publish-release` | on a `vX.Y.Z` tag, snapshot-publish a curated tree to a public mirror |
 | `render-check` | release pipelines only (the `chore/release-vX.Y.Z` push, its MR to `master`, the `vX.Y.Z` tag): the real `index.html` in headless Chromium — zero exceptions and console errors on a real mine, committed fixtures (populated, empty, a rich one driven through legend, date-range, sort, tooltip and Expand/Collapse interactions) and a failed load; blocking (`allow_failure: false`) |
 

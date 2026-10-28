@@ -2597,6 +2597,10 @@ function undatedExcludedCount(f){
 
 // ------------------------------------------------------ rebuild button (D5) --
 let rebuilding = false;
+// A per-read unique URL for the rebuild wait's reads. Date.now() alone can repeat within one
+// millisecond (or on a frozen clock), so a counter makes every read's URL distinct.
+let uniqueSeq = 0;
+function uniqueUrl(name){ return `${name}?t=${Date.now()}-${++uniqueSeq}`; }
 let stopRequested = false;
 let stopWake = null;      // resolves the in-flight wait early when "stop waiting" fires
 function requestStop(){
@@ -2849,17 +2853,27 @@ async function rebuild(){
     setRebuildState(rebuildWording(Date.now() - t0, cacheHint, pipelineStatus));
     let fresh = null;
     try {
-      // Same origin (per `REPORTS_ROOT`, either the report host or Pages serves both
-      // index.html and data.json), so this is an ordinary readable fetch. The destination
-      // republishes the file wholesale; a transient error mid-deploy is normal and simply
-      // retried on the next tick.
-      const resp = await fetch("data.json", {cache:"no-store"});
-      // Cache-Control on data.json's OWN response — a NEIGHBOURING setting to whatever
+      // Same origin (per `REPORTS_ROOT`, either the report host or Pages serves index.html,
+      // data.json and data-version.json), so these are ordinary readable fetches. Each tick
+      // reads only the tiny marker, never data.json: the publisher writes the marker LAST, so
+      // a marker naming this pipeline means data.json is fully in place. Every read carries
+      // `no-store` AND a unique query: a browser may answer a no-store request from its disk
+      // cache regardless (observed on 2026-10-28), but a never-seen URL cannot be cached.
+      // A missing marker (404), a failed read or invalid JSON is a failed read: retried on
+      // the next tick, never a verdict.
+      const resp = await fetch(uniqueUrl("data-version.json"), {cache:"no-store"});
+      // Cache-Control on the marker's OWN response — a NEIGHBOURING setting to whatever
       // actually delays a refresh (e.g. the Pages CDN in front of it), not necessarily
       // the same one. Wording only, never grounds for a verdict (#10 Direction hint).
-      const maxAge = (resp.headers.get("cache-control") || "").match(/max-age=(\d+)/);
+      const maxAge = ((resp.headers && resp.headers.get("cache-control")) || "").match(/max-age=(\d+)/);
       if (maxAge) cacheHint = fmtDur(Number(maxAge[1]));
-      if (resp.ok) fresh = await resp.json();
+      const marker = resp.ok ? await resp.json() : null;
+      if (marker && marker.pipeline_id === pipelineId){
+        // data.json is read once per matching marker; adopted below only if it names this
+        // pipeline too, otherwise the wait simply continues.
+        const dataResp = await fetch(uniqueUrl("data.json"), {cache:"no-store"});
+        if (dataResp.ok) fresh = await dataResp.json();
+      }
     } catch (err) { /* deploy in flight — retry on the next tick */ }
     // #21: completion is "data.json now names THIS pipeline", never merely
     // "generated_at changed" — a foreign republish landing mid-wait must not be

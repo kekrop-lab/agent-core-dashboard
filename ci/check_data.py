@@ -334,6 +334,26 @@ def main(argv: list[str]) -> int:
             f"own tracker ({SELF_PROJECT_PATH}) (tasks: {tasks}; fields: {all_fields})"
         )
 
+    # DCHK-34: the version marker beside the data file must exist and agree with it, so an
+    # inconsistent marker is never published. Last, so a file broken in any other way still
+    # reports its own, more specific, error first.
+    marker_path = os.path.join(os.path.dirname(os.path.abspath(path)), "data-version.json")
+    try:
+        with open(marker_path, encoding="utf-8") as fh:
+            marker = json.load(fh)
+    except OSError as exc:
+        fail(f"{path}: version marker {marker_path} cannot be read: {exc}")
+    except (ValueError, RecursionError) as exc:
+        fail(f"{path}: version marker {marker_path} is not valid JSON: {exc}")
+    if not isinstance(marker, dict):
+        fail(f"{path}: version marker {marker_path} must be a JSON object, got "
+             f"{type(marker).__name__}")
+    for key in ("pipeline_id", "generated_at"):
+        if key not in marker or marker[key] != data.get(key):
+            fail(f"{path}: version marker {marker_path} {key} "
+                 f"{marker.get(key, '<missing>')!r} differs from the data file's "
+                 f"{data.get(key)!r}")
+
     per_repo = ", ".join(f"{p['slug']}={p.get('reports')}" for p in projects)
     print(f"OK: {len(reports)} report(s) from {len(projects)} project(s) [{per_repo}]")
     return 0

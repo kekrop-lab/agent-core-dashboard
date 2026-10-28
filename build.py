@@ -47,7 +47,9 @@ the same script runs in CI and locally:
                     cannot read the group's OTHER projects — hence a group token.
   * group         — DASHBOARD_GROUP, default "kekrop-lab" (URL-encoded when it is a
                     path rather than a numeric id).
-  * output        — DASHBOARD_OUT, default: data.json beside this script.
+  * output        — DASHBOARD_OUT, default: data.json beside this script. The small
+                    version marker `data-version.json` (`pipeline_id`, `generated_at`)
+                    is written into the same directory (MINE-OUT-7).
   * pipeline      — CI_PIPELINE_ID and CI_PIPELINE_URL (both predefined by GitLab CI,
                     present in every job automatically — no CI config needed).
                     Recorded verbatim into the envelope as `pipeline_id` (int) and
@@ -430,6 +432,14 @@ def main() -> int:
         payload["rebuild"] = rebuild
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=2)
+    # The version marker (MINE-OUT-7): a tiny file beside the data file repeating which run
+    # produced it, so the page's rebuild wait can poll it instead of downloading the whole
+    # data.json. Written AFTER the data file, from the same payload values, so it can never
+    # name a run whose data was not written.
+    marker_path = os.path.join(os.path.dirname(os.path.abspath(OUT)), "data-version.json")
+    with open(marker_path, "w", encoding="utf-8") as fh:
+        json.dump({"pipeline_id": payload["pipeline_id"],
+                   "generated_at": payload["generated_at"]}, fh)
     print(f"wrote {len(reports)} report(s) from {len(projects)} project(s) -> {OUT}",
           file=sys.stderr)
     return 0
