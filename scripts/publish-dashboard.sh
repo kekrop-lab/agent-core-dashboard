@@ -69,13 +69,15 @@ API_BASE="https://${PUBLIC_HOST}/api/v4/projects/${PUBLIC_PATH_ENC}"
 PUBLIC_WEB_URL="https://${PUBLIC_HOST}/${PUBLIC_PATH}"
 
 # The curated tree (THE deviation from agent-core's full-tree publish, dashboard #3):
-# only these paths cross into the public mirror. A listed file missing from the tag is
-# a hard failure, never a silent skip — see the loop below.
+# only these paths cross into the public mirror. An entry is a repository path, or
+# `source:target` for a file published under another name (the public CI file becomes the
+# mirror's .gitlab-ci.yml; the internal one is private). A listed file missing from the tag
+# is a hard failure, never a silent skip — see the loop below.
 #
 # This is the single source of the allowlist: the CI `lint` job's allowlist-drift oracle
 # (.gitlab-ci.yml) parses this exact line rather than carrying a second copy — never
 # duplicate the list there.
-ALLOWLIST="README.md LICENSE build.py ci/check_data.py index.html assets/favicon.png .gitattributes .gitlab-ci.yml .gitignore scripts/publish-dashboard.sh"
+ALLOWLIST="README.md LICENSE build.py ci/check_data.py index.html assets/favicon.png assets/screenshot.png .gitattributes ci/public.gitlab-ci.yml:.gitlab-ci.yml .gitignore scripts/publish-dashboard.sh"
 
 # Only ever asked to run for a real release tag; guard again here so a stray
 # invocation is a clean no-op rather than a confusing failure.
@@ -109,7 +111,18 @@ case "$TAG_LS_EXIT" in
     rm -f "$TMP_INDEX"
     export GIT_INDEX_FILE="$TMP_INDEX"
     # shellcheck disable=SC2086 # intentional word-splitting: ALLOWLIST is a space-separated list of paths, none of which contain whitespace.
-    for f in $ALLOWLIST; do
+    declare -A SOURCE_OF=()
+    for item in $ALLOWLIST; do
+      f="${item%%:*}"      # path in the tagged commit
+      target="${item#*:}"  # path in the published tree (the same unless renamed)
+      # Two entries with one published name would silently drop one of the files.
+      if [ -n "${SOURCE_OF[$target]:-}" ]; then
+        echo "publish-dashboard: FAILED — '${SOURCE_OF[$target]}' and '${f}' would both be published as '${target}'." >&2
+        rm -f "$TMP_INDEX"
+        unset GIT_INDEX_FILE
+        exit 1
+      fi
+      SOURCE_OF[$target]="$f"
       ENTRY="$(git ls-tree "$COMMIT_SHA" -- "$f")"
       if [ -z "$ENTRY" ]; then
         echo "publish-dashboard: FAILED — allowlisted file '${f}' is missing from ${TAG} (${COMMIT_SHA})." >&2
@@ -120,7 +133,7 @@ case "$TAG_LS_EXIT" in
       fi
       MODE="$(printf '%s\n' "$ENTRY" | awk '{print $1}')"
       BLOB_SHA="$(printf '%s\n' "$ENTRY" | awk '{print $3}')"
-      git update-index --add --cacheinfo "${MODE},${BLOB_SHA},${f}"
+      git update-index --add --cacheinfo "${MODE},${BLOB_SHA},${target}"
     done
     TREE="$(git write-tree)"
     rm -f "$TMP_INDEX"

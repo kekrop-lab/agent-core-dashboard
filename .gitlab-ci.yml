@@ -1,505 +1,85 @@
-# ---------------------------------------------------------------------------
-# Dashboard CI — the pipeline IS the rebuild (agent-core #10).
+# Builds the dashboard and publishes it with GitLab Pages.
 #
-# Unlike the kekrop-framework original (#142), where the dashboard rode on a
-# dual-purpose `pages` job gated by a `DASHBOARD=1` variable, this project has one
-# product: the dashboard. So on `master` the ordinary pipeline mines every project of
-# the group and republishes Pages — no gating variable, no coupling to anyone's
-# task-close procedure.
+# Set one CI/CD variable in your project: DASHBOARD_API_TOKEN, a group access token
+# (role Reporter, scope read_api) of the group you want to report on. Mask it, and leave it
+# unprotected if your default branch is not protected.
+# On the free gitlab.com plan there are no group access tokens: a personal access token with
+# the read_api scope does the same job (for DASHBOARD_API_TOKEN only, never for
+# DASHBOARD_READ_TOKEN, which is published).
+# Then run a pipeline on your default branch.
 #
-#   validate (MR + task branches) — `lint` (python syntax + the self-contained-page
-#            invariant) and `smoke` (a REAL mine against the live API, then
-#            ci/check_data.py over the result, published as a browsable artifact).
-#            This is what makes "green MR pipeline" a merge gate that means something:
-#            a build.py that cannot authenticate, cannot discover the group, or drops
-#            the `repo` annotation fails here, not after merge.
-#   deploy   (master only) — mine -> data.json -> publish public/, via ONE of two
-#            mutually-exclusive paths selected by whether the group-level
-#            `REPORTS_ROOT` CI variable is set (task #9, `.claude/publish-layout.md`'s
-#            tier switch):
-#              * `REPORTS_ROOT` set (this instance) — `publish-report-host` copies into
-#                the shared report host, single-slot mode: slot `dashboard`, path
-#                `$REPORTS_ROOT/dashboard/`. Fixed URL: http://localhost:8932/dashboard/
-#              * `REPORTS_ROOT` unset (e.g. a cloner with no report host mounted) —
-#                `pages` publishes to GitLab Pages instead.
-#                Fixed URL: http://localhost:8931/kekrop-lab/dashboards/dashboard/
-#            `pages` stays in this file either way — it just never fires on an instance
-#            that sets `REPORTS_ROOT` (its own `rules:` skip it). Whichever job actually
-#            runs states in its own job log which path it took and where the output
-#            landed.
-#
-# Rebuild triggers (#10 D5): the in-page "Refresh data" button POSTs to
-# /projects/4/trigger/pipeline with ref=master, so a trigger-token pipeline arrives on
-# `master` and runs this same full rebuild. The GitLab UI "Run pipeline" on master is
-# the fallback and behaves identically. No schedule, no cron.
-#
-# publish (task #3) — only a vX.Y.Z tag pipeline on THIS project (id 4) runs
-# `publish-release` (the managed `instructions-drift` and `docs-facts-check` jobs below
-# carry no `rules:` and so also run on every pipeline that gets created, tags included),
-# which snapshot-publishes a curated tree to the public mirror
-# `gitlab.com/kekrop-lab/agent-core/dashboard`. See scripts/publish-dashboard.sh for
-# the full contract.
-# ---------------------------------------------------------------------------
+# Optional variables:
+#   DASHBOARD_GROUP   group to mine; default: the top-level group of this project
+#   DASHBOARD_API_URL API base URL, if jobs cannot reach CI_API_V4_URL
+#   DASHBOARD_PUBLIC_API_URL, DASHBOARD_TRIGGER_TOKEN, DASHBOARD_READ_TOKEN
+#                     enable the "Refresh data" button (the tokens are written into the
+#                     published data.json, so anyone who can read the page can read them)
+# If you set DASHBOARD_TRIGGER_TOKEN, also set Settings, CI/CD, Variables, "Minimum role to use
+# pipeline variables" to "No one allowed". Variables sent with that token override yours, so
+# without this a visitor can redirect DASHBOARD_API_URL and receive DASHBOARD_API_TOKEN. The
+# "Refresh data" button sends no variables and keeps working.
 
 stages:
-  - validate
-  # `verify` is the stage the vendored stack/docs fragment (docs-facts-check, in the managed
-  # block below) hardcodes; without it the whole pipeline fails to create.
-  - verify
+  - check
   - deploy
-  - publish
 
 default:
-  # build.py is stdlib-only by design, so a bare python image needs no `pip install`.
-  image: python:3.12-alpine
+  image: python:3.12.16-alpine3.24
 
 variables:
-  # API base (task #12): deliberately NOT pinned here. build.py falls back to the
-  # predefined CI_API_V4_URL when DASHBOARD_API_URL is unset, and CI_API_V4_URL is
-  # correct out of the box on any instance reachable at its own external_url —
-  # including a cloner's, which needs to set nothing at all.
-  # THIS instance is the exception: its external_url is localhost:8929, which inside
-  # a job container resolves to the container ITSELF (Connection refused) — the
-  # gitlab coordinator is reachable only via the `gitlab` alias on the gitlab_default
-  # network (the same host the runner clones from). That reachable base therefore
-  # lives in a project-level CI/CD variable DASHBOARD_API_URL (set to
-  # "http://gitlab:8929/api/v4", unprotected so it also reaches unprotected task
-  # branches — see the smoke job below), not in this file — build.py reads
-  # DASHBOARD_API_URL ahead of CI_API_V4_URL, see build.py's own precedence comment.
-  # Group auto-discovery root (#10 D2): every project under it, subgroups included,
-  # is mined. Adding a repo to the group is the ONLY step to get it on the dashboard.
-  # Defaults to the predefined root-namespace variable (task #13) rather than a
-  # literal "kekrop-lab": a cloner's project has its OWN root namespace, and a
-  # hardcoded value here would otherwise send their pipeline mining a group they
-  # cannot read. CI_PROJECT_ROOT_NAMESPACE is the TOP-LEVEL group of the current
-  # project (not CI_PROJECT_NAMESPACE, the immediate parent) — on THIS instance the
-  # project sits at kekrop-lab/dashboards/dashboard, so the immediate namespace is
-  # kekrop-lab/dashboards and only the root one is kekrop-lab; verified empirically
-  # (project 4's own `namespace` is `kekrop-lab/dashboards`, parented by root
-  # namespace 18 = `kekrop-lab`) that the two are NOT the same here, and that this
-  # default reproduces the previous literal value exactly. Override with a
-  # project-level DASHBOARD_GROUP CI/CD variable when the project deliberately lives
-  # outside the group it reports on.
   DASHBOARD_GROUP: $CI_PROJECT_ROOT_NAMESPACE
 
 workflow:
   rules:
-    # Task #6 guarded every leg below with `&& $CI_PROJECT_ID == "4"`, on top of the
-    # tag leg it started on, because on 2026-08-06 a synthetic `master` snapshot push
-    # to the public mirror (this file, verbatim, lands in
-    # scripts/publish-dashboard.sh's curated ALLOWLIST) created a failed pipeline
-    # THERE — the mirror's `builds_access_level=private` setting hides CI in its UI
-    # but does not disable it. Task #14 removes that guard from these five legs: the
-    # mirror's CI is now disabled at the settings level (verified directly against
-    # the mirror, not merely inferred from `builds_access_level`), so it can no
-    # longer schedule a pipeline at all regardless of what this file's rules say —
-    # the belt-and-braces second guard here was doing nothing but blocking a
-    # cloner's own pipeline from ever being created (all-or-nothing: it also carried
-    # the known landmine that a change to this project's own numeric id would have
-    # gone silently dark). `publish-release` below keeps its own project-id guard —
-    # that job pushes to *our* mirror with *our* PUBLIC_PUBLISH_TOKEN and must never
-    # run anywhere else — so the idea isn't gone, only narrowed to the one job that
-    # actually needs it.
-    #
-    # MR pipelines carry the merge gate.
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    # vX.Y.Z tag pipelines publish a snapshot to the public mirror (publish-release,
-    # below).
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
-    # master: push, web "Run pipeline" and trigger-token rebuilds all land here.
-    - if: '$CI_COMMIT_BRANCH == "master"'
-    # Avoid the duplicate branch+MR pipeline pair once an MR is open for this branch.
+    # The default branch always gets its pipeline, even with a merge request open from it.
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    # No second pipeline for a branch that already has a merge request pipeline.
     - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
       when: never
-    # A task branch before its MR exists still gets validated.
     - if: '$CI_COMMIT_BRANCH'
-
-# --- validate: cheap structural checks, no API mine ---------------------------
-lint:
-  stage: validate
-  rules:
-    # Branch/MR-gated, same as before task #3 — a vX.Y.Z tag pipeline does not run
-    # lint, only publish-release (plus the managed jobs below, which have no `rules:`);
-    # lint had no `rules:` of its own before this task, which would otherwise pull it
-    # into that tag pipeline too (a job without `rules:` runs on every pipeline that
-    # gets created, regardless of what workflow:rules matched to create it).
     - if: '$CI_COMMIT_TAG'
-      when: never
-    # Task #19: a trigger-sourced rebuild (the in-page "Refresh data" button) reruns
-    # `master`'s already-merged commit — lint is a merge gate that commit already
-    # passed in its MR, so skip it here to shave the ~110s `apk add` cost off the
-    # rebuild latency. An ordinary `master` push pipeline is untouched: this leg only
-    # matches CI_PIPELINE_SOURCE == "trigger", never "push".
-    - if: '$CI_PIPELINE_SOURCE == "trigger"'
-      when: never
-    - when: on_success
+
+check:
+  stage: check
   script:
     - python -m py_compile build.py ci/check_data.py
     - test -s index.html
-    - test -s README.md
-    # The page must stay self-contained (all CSS/JS inline, no CDN): the GitLab
-    # instance may be offline, and a dashboard that renders blank without internet
-    # is worse than none.
-    #
-    # The pattern is deliberately quote-agnostic and covers CSS, not just markup
-    # attributes: the earlier double-quotes-only grep let `href='https://…'` and
-    # `@import url("https://…")` through, i.e. the gate did not measure the invariant
-    # it claimed (review round 1). Three shapes fail the job:
-    #   src=/href= followed by http://, https:// or protocol-relative //host
-    #   url(...) with the same three forms — the usual way a web font sneaks in
-    #   any @import at all — the site ships as index.html + data.json, so an @import
-    #   is either external or a 404 either way
+    # The page must work offline: no external script, style, image, font or @import.
     - |
       ext_re="(src|href)[[:space:]]*=[[:space:]]*['\"]?(https?:)?//|url\([[:space:]]*['\"]?(https?:)?//|@import"
       if grep -nEi "$ext_re" index.html; then
-        echo "ERROR: index.html references an external resource (lines above) — the page must stay self-contained" >&2
-        exit 1
-      fi
-    # Allowlist-drift oracle (task #6, reviewer observation in MR !3): the publish
-    # ALLOWLIST in scripts/publish-dashboard.sh is the single source — never a second
-    # copy here. Parse that exact line out of the script, and compare it against
-    # `git ls-files` minus the deliberate exclusions (`.claude/**`, `CLAUDE.md`,
-    # `docs/**`, `tests/**`, `.mcp.json`, `.worktreeinclude` — none of those ever go public).
-    # `.mcp.json` is agent infrastructure (bootstrap.sh-generated MCP GitLab server
-    # registration, one entry per dispatched role) — never part of the published
-    # dashboard, so it is excluded here rather than allowlisted; do not "fix" this by
-    # allowlisting it. `.worktreeinclude` is the same kind of agent-session plumbing
-    # (it lists git-ignored files a dispatched role's worktree needs) and is
-    # meaningless without `.claude/`, so it is excluded here the same way.
-    # A new product file then fails this job until it is either allowlisted (public)
-    # or exclusion-listed (private), so the allowlist can never silently drift from
-    # what actually ships. The `python:3.12-alpine` image has no `git` binary
-    # (stdlib-only by design, §Domain) — install it just for this check, same idiom
-    # as `publish-release` below.
-    - apk add --no-cache git >/dev/null
-    - |
-      allowlist="$(sed -n 's/^ALLOWLIST="\(.*\)"$/\1/p' scripts/publish-dashboard.sh | tr ' ' '\n' | sort)"
-      if [ -z "$allowlist" ]; then
-        echo "ERROR: could not parse ALLOWLIST out of scripts/publish-dashboard.sh — oracle cannot run" >&2
-        exit 1
-      fi
-      tracked="$(git ls-files | grep -vE '^(\.claude/|docs/|tests/)' | grep -v '^CLAUDE\.md$' | grep -v '^\.mcp\.json$' | grep -v '^\.worktreeinclude$' | sort)"
-      if [ "$allowlist" != "$tracked" ]; then
-        echo "ERROR: publish allowlist drift — scripts/publish-dashboard.sh's ALLOWLIST no longer" >&2
-        echo "       matches 'git ls-files' minus the deliberate exclusions (.claude/**, CLAUDE.md, docs/**, tests/**, .mcp.json, .worktreeinclude)." >&2
-        echo "       A tracked file must be either added to ALLOWLIST (goes public) or to the" >&2
-        echo "       exclusion list above (stays private) — never left unaccounted for." >&2
-        echo "--- ALLOWLIST (scripts/publish-dashboard.sh) ---" >&2
-        echo "$allowlist" >&2
-        echo "--- tracked, minus deliberate exclusions ---" >&2
-        echo "$tracked" >&2
+        echo "ERROR: index.html references an external resource (lines above)" >&2
         exit 1
       fi
 
-# --- validate: unit tests (task #115) ----------------------------------------
-# The project's test harness: Python stdlib `unittest` and Node's built-in `node:test`,
-# both under tests/. No pip, no npm, no package.json, no browser download — the same
-# registry-light pattern as the other jobs (the stock python alpine image plus the alpine
-# `nodejs` package). Either runner exiting non-zero fails the job; an explicit
-# `set -e` makes the first red runner stop the job.
-# The quoted node glob is expanded by node itself (a bare `tests/` directory argument is
-# treated as a module path and fails on Node 24); it stays pinned to tests/.
-unit:
-  stage: validate
-  rules:
-    # Same gating as `lint`: no tag pipeline, and no trigger-sourced master rebuild
-    # (the merged commit already passed this gate in its MR).
-    - if: '$CI_COMMIT_TAG'
-      when: never
-    - if: '$CI_PIPELINE_SOURCE == "trigger"'
-      when: never
-    - when: on_success
-  script:
-    # bash + git: the publish-script and allowlist-oracle tests run the real script and a real
-    # repository (CI-PIPE-5); without them those tests would be skipped, not run.
-    - apk add --no-cache nodejs bash git >/dev/null
-    - |
-      set -e
-      python -m unittest discover -s tests -v
-      node --test "tests/**/*.test.mjs"
-
-# --- validate: a real mine against the live API ------------------------------
-# Runs on MR and task-branch pipelines only; on master the `pages` job below does the
-# same mine for real, so repeating it here would just double the API load.
-smoke:
-  stage: validate
-  rules:
-    # A vX.Y.Z tag pipeline does not run smoke (it runs publish-release, plus the managed
-    # jobs below that have no `rules:`) — without this, smoke would still run there too: $CI_COMMIT_BRANCH is
-    # unset on a tag pipeline, so the master-exclusion rule below does not catch it.
-    - if: '$CI_COMMIT_TAG'
-      when: never
-    - if: '$CI_COMMIT_BRANCH == "master"'
-      when: never
-    - when: on_success
-  script:
-    - |
-      set -e
-      if [ -z "$DASHBOARD_API_TOKEN" ]; then
-        echo "ERROR: DASHBOARD_API_TOKEN is not available to this job — the smoke mine" >&2
-        echo "       cannot authenticate, and a green pipeline would be meaningless." >&2
-        echo "       (If the CI variable is 'protected', it is invisible on an" >&2
-        echo "       unprotected task branch: unprotect it or protect the branch.)" >&2
-        exit 1
-      fi
-      mkdir -p public
-      cp index.html public/
-      DASHBOARD_OUT="$CI_PROJECT_DIR/public/data.json" python build.py
-      python ci/check_data.py public/data.json
-  artifacts:
-    # Browsable in the MR: the reviewer can open the artifact's index.html and see the
-    # page built from THIS branch, data and all, without merging first.
-    paths:
-      - public
-    expire_in: 1 week
-
-# --- deploy: mine + publish to GitLab Pages (master only) --------------------
-# Free-tier Pages has exactly ONE deployment per project ("latest wins"), which is all
-# this project needs: the whole site is `public/index.html` + `public/data.json` + `public/data-version.json`, always
-# composed from scratch, so there is nothing to clobber.
-#
-# Skipped whenever `REPORTS_ROOT` is set (task #9): `publish-report-host` below takes
-# over as the deploy path on any instance that has a report host mounted, per
-# `.claude/publish-layout.md`'s `REPORTS_ROOT` tier switch. This job stays in the file
-# for an instance/cloner with no report host — e.g. a managed instance (gitlab.com
-# included) that provides shared runners but no access to the runner's `config.toml`,
-# so the volume mount `publish-report-host` requires cannot be made there.
 pages:
   stage: deploy
-  # Task #19: on a trigger-sourced pipeline only (the in-page "Refresh data" button),
-  # detach from the `validate` stage barrier via a `needs: []` scoped to that leg's own
-  # `rules:` condition, so the rebuild starts publishing the moment the pipeline does
-  # instead of waiting on lint/smoke/instructions-drift — those are merge gates the
-  # commit already passed in its MR. An ordinary `master` push still falls through to
-  # the plain leg below and keeps the ordinary stage barrier, so a red `lint` there
-  # still blocks the deploy exactly as before this Task.
   rules:
-    - if: '$CI_COMMIT_BRANCH == "master" && $REPORTS_ROOT'
-      when: never
-    - if: '$CI_COMMIT_BRANCH == "master" && $CI_PIPELINE_SOURCE == "trigger"'
-      needs: []
-    - if: '$CI_COMMIT_BRANCH == "master"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  # The job cache keeps what the last successful run read, so the next one reads only what changed;
+  # nothing to set up. To read everything again: Build, Pipelines, "Clear runner caches", then
+  # run a new pipeline.
+  cache:
+    key: dashboard-mine-state
+    paths:
+      - .mine-state/
+    when: on_success
   script:
-    # `set -e`: a crashing miner or a failed check must abort the job. A silent miner
-    # failure that published an empty site is exactly the false success this gate exists
-    # to prevent — there is no "publish anyway" branch here.
     - |
       set -e
-      echo "pages: REPORTS_ROOT is unset — publishing via GitLab Pages."
       if [ -z "$DASHBOARD_API_TOKEN" ]; then
-        echo "ERROR: DASHBOARD_API_TOKEN is not set — refusing to publish an unmined site" >&2
+        echo "ERROR: DASHBOARD_API_TOKEN is not set. Add it as a CI/CD variable of this project:" >&2
+        echo "       a group access token (role Reporter) or, on a free gitlab.com plan, a personal access token," >&2
+        echo "       with the read_api scope. Nothing was published." >&2
         exit 1
       fi
       mkdir -p public
       cp index.html public/
-      DASHBOARD_OUT="$CI_PROJECT_DIR/public/data.json" python build.py
+      DASHBOARD_STATE="$CI_PROJECT_DIR/.mine-state/state.json" \
+        DASHBOARD_OUT="$CI_PROJECT_DIR/public/data.json" python build.py
       python ci/check_data.py public/data.json
       test -s public/index.html
-      echo "pages: published — http://localhost:8931/kekrop-lab/dashboards/dashboard/"
   artifacts:
     paths:
       - public
-
-# --- deploy: mine + publish to the shared report host (master only, task #9) -
-# Single-slot mode (`.claude/publish-layout.md`): one directory, unconditionally
-# overwritten on every publish — no retention, no `latest/`, both being per-run
-# concerns this producer does not have. Slot name is a fixed literal this job declares
-# once, never computed at runtime. Runs only when the group-level `REPORTS_ROOT` CI
-# variable is set (this instance: `/reports`) — on any project that has not set it, this
-# job's `rules:` never match and `pages` above is the deploy path instead; the two never
-# both fire for the same pipeline.
-publish-report-host:
-  stage: deploy
-  # Task #19: on a trigger-sourced pipeline only (the in-page "Refresh data" button),
-  # detach from the `validate` stage barrier via a `needs: []` scoped to that leg's own
-  # `rules:` condition, so the rebuild starts publishing the moment the pipeline does
-  # instead of waiting on lint/smoke/instructions-drift — those are merge gates the
-  # commit already passed in its MR. An ordinary `master` push falls through to the
-  # plain leg below and keeps the ordinary stage barrier, so a red `lint` there still
-  # blocks the deploy exactly as before this Task.
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "master" && $REPORTS_ROOT && $CI_PIPELINE_SOURCE == "trigger"'
-      needs: []
-    - if: '$CI_COMMIT_BRANCH == "master" && $REPORTS_ROOT'
-  script:
-    - |
-      set -e
-      SLOT="dashboard"
-      TARGET="$REPORTS_ROOT/$SLOT"
-      echo "publish-report-host: REPORTS_ROOT is set ($REPORTS_ROOT) — publishing to the shared report host, slot '$SLOT'."
-      # Mandatory fail-stop (.claude/publish-layout.md): a REPORTS_ROOT that names a
-      # directory not actually mounted into this job (runner misconfiguration, a volume
-      # that failed to attach, a typo in the mount path) must fail the job loudly —
-      # never report success having copied nothing. Checked before the mine runs, so a
-      # broken mount fails fast rather than after paying for an API call.
-      if [ ! -d "$REPORTS_ROOT" ] || [ ! -w "$REPORTS_ROOT" ]; then
-        echo "ERROR: REPORTS_ROOT ($REPORTS_ROOT) is not mounted/writable in this job — refusing to publish having copied nothing" >&2
-        exit 1
-      fi
-      if [ -z "$DASHBOARD_API_TOKEN" ]; then
-        echo "ERROR: DASHBOARD_API_TOKEN is not set — refusing to publish an unmined site" >&2
-        exit 1
-      fi
-      mkdir -p public
-      cp index.html public/
-      DASHBOARD_OUT="$CI_PROJECT_DIR/public/data.json" python build.py
-      # ci/check_data.py runs BEFORE the copy below, never after: the invariant it
-      # protects — never publish empty data — is exactly what a copy-then-validate
-      # order would break.
-      python ci/check_data.py public/data.json
-      test -s public/index.html
-      mkdir -p "$TARGET"
-      # Publish order is part of the contract (CI-DEP-5): the page first, then data.json,
-      # then the version marker LAST. The page polls the marker during a rebuild wait and
-      # reads data.json only once the marker names its pipeline, so the marker must never
-      # name a run whose data.json is not fully in place. data.json and the marker are
-      # each written under a temporary name INSIDE the slot (the same filesystem, so the
-      # rename is atomic) and then renamed over the target: a reader sees the old file or
-      # the new one, never half of it.
-      cp public/index.html "$TARGET/index.html"
-      for f in data.json data-version.json; do
-        cp "public/$f" "$TARGET/.$f.tmp"
-        mv -f "$TARGET/.$f.tmp" "$TARGET/$f"
-      done
-      echo "publish-report-host: published — $TARGET -> http://localhost:8932/$SLOT/"
-  artifacts:
-    paths:
-      - public
-
-# --- publish: snapshot-publish a release tag to the public mirror (task #3) --
-# publish-dashboard is project-specific to THIS project's own CI (dashboard publishing
-# itself) — never touched by bootstrap.sh, never vendored to a consumer (see
-# scripts/publish-dashboard.sh for the full contract). Fires only on a vX.Y.Z tag
-# pipeline on THIS project — the `$CI_PROJECT_ID == "4"` guard below is, since task
-# #14, the ONLY project-id guard left in this file: this job pushes to *our* mirror
-# with *our* PUBLIC_PUBLISH_TOKEN and must never be schedulable anywhere else, so its
-# own job-level `rules:` carries the guard directly rather than relying on the
-# workflow-level rule above (which no longer repeats it — see that rule's comment).
-# Pushes one synthetic curated-tree commit + the matching tag to the public mirror's
-# `master` branch, points the public project's default branch at it, and creates a
-# GitLab Release from the annotated tag's message. Requires the masked+protected
-# PUBLIC_PUBLISH_TOKEN CI/CD variable (reaches this job because the `v*` tag pattern
-# is already configured as a protected tag pattern on this project).
-publish-release:
-  stage: publish
-  image: alpine:3.20
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/ && $CI_PROJECT_ID == "4"'
-  script:
-    - apk add --no-cache git curl jq bash >/dev/null
-    - bash scripts/publish-dashboard.sh
-
-# --- validate: release-checkpoint rendering check (task #120) ----------------
-# Nothing else in CI opens the page: a `render()` exception once blanked the published
-# dashboard through eleven merges (#79). A real browser is too heavy for every MR, so it
-# runs at the release checkpoint ONLY (`workflow_overrides.md` §5, the expensive tier) and
-# blocks the release the same way a failing expensive-tier job blocks one elsewhere:
-#   * the push pipeline of a `chore/release-vX.Y.Z` branch (before its MR exists),
-#   * that branch's merge request into `master`,
-#   * the `vX.Y.Z` tag pipeline.
-# Never a task branch, an ordinary MR or a `master` push. `allow_failure: false` is the
-# default, written out because the blocking IS the point of the job.
-#
-# Headless Chromium and Node come from `apk`, installed HERE and nowhere else (the per-MR
-# `unit` job's image stays browser-free); no npm and no pip - the DevTools protocol is
-# spoken by tests/render/render_check.mjs over Node's built-in WebSocket. That script
-# asserts (a) zero uncaught exceptions / console errors / load error on the real mined
-# data.json, (b) the populated structure of a committed fixture (PG-RND-1..4) and (c) the
-# no-data state of an empty data.json (PG-RND-5). It is not a `*.test.mjs` file, so `unit`
-# never collects it. The real mine needs DASHBOARD_API_TOKEN exactly as `smoke` does.
-render-check:
-  stage: validate
-  allow_failure: false
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/'
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME =~ /^chore\/release-v\d+\.\d+\.\d+$/ && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
-    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH =~ /^chore\/release-v\d+\.\d+\.\d+$/'
-  script:
-    - |
-      set -e
-      if [ -z "$DASHBOARD_API_TOKEN" ]; then
-        echo "ERROR: DASHBOARD_API_TOKEN is not available to this job - the real-data leg cannot mine." >&2
-        exit 1
-      fi
-      apk add --no-cache chromium nodejs >/dev/null
-      mkdir -p public
-      cp index.html public/
-      DASHBOARD_OUT="$CI_PROJECT_DIR/public/data.json" python build.py
-      python ci/check_data.py public/data.json
-      node tests/render/render_check.mjs --real public/data.json
-  artifacts:
-    # The mined data.json the browser was pointed at, kept also when the job is red.
-    when: always
-    paths:
-      - public
-    expire_in: 1 week
-
-# >>> agent-core managed block (bootstrap.sh) — do not edit inside >>>
-# Regenerated by agent-core's bootstrap.sh on every sync of the `tooling`
-# layer (currently agent-core@v2.15.1). Anything written INSIDE this block is
-# lost on the next sync — keep your own jobs outside it.
-#
-# instructions-drift runs the VENDORED drift guard and reads nothing but files
-# already in this repository: no network call to agent-core at CI time, and no
-# second pin (`include: project: ... ref:`) that could drift away from
-# .claude/instructions.yml — the manifest is the single pin.
-#
-# sync-instructions is a manual (when: manual) button: press it to clone
-# agent-core at a resolved tag (the AGENT_CORE_TAG pipeline variable, else the
-# latest tag) and run THAT clone's tooling/apply.sh, then push the result branch
-# and open a bump-MR. This one DOES talk to the network — that is the point of
-# the button. Requires the masked group-level AGENT_CORE_SYNC_TOKEN CI/CD
-# variable (api + write_repository); see .claude/tooling/sync-instructions.sh
-# for the full contract.
-#
-# interruptible policy (agent-core Task #300, applied here identically to how
-# it was applied to agent-core's own .gitlab-ci.yml): auto_cancel_pending_pipelines
-# only actually cancels a still-running pipeline's job when that job itself is
-# marked interruptible: true (default false) — the setting alone does not do
-# it. instructions-drift only reads files already in the repository and
-# computes a hash comparison, so it is safe to kill mid-run and is marked
-# interruptible: true. sync-instructions is deliberately NOT marked: it pushes a
-# result branch and opens a bump-MR (an external write an aborted mid-push
-# would leave half-done), and separately, interruptible: true has no effect on a
-# when: manual job on this GitLab version anyway (measured empirically —
-# recorded in stack/java/ci/qodana.yml's own header), so marking it would be a
-# no-op even if the write concern were set aside.
-
-instructions-drift:
-  stage: validate
-  interruptible: true
-  image: alpine:3.20
-  script:
-    - apk add --no-cache coreutils git >/dev/null
-    - sh .claude/tooling/instructions-drift.sh
-
-sync-instructions:
-  stage: validate
-  image: alpine:3.20
-  when: manual
-  script:
-    - apk add --no-cache bash git coreutils nodejs curl >/dev/null
-    - bash .claude/tooling/sync-instructions.sh
-
-# --- CI fragment from layer 'stack/docs': stack/docs/ci/docs-facts.yml (spliced verbatim) ---
-# docs-facts-check — this layer's blocking CI check over the whole governed docs corpus.
-# Runs the vendored checker's `check` command (stack/docs/docs-facts.md, section 7) on every
-# pipeline, merge-request and default branch alike: it fails on a parser violation, a stale or
-# orphaned fact, a malformed lock, missing requirement coverage or an invalid
-# .claude/docs-facts.json. There is deliberately no report-only mode and no rules: filter — a
-# project that selects the layer migrates its docs in the same merge request (init, then the
-# Tech-Writer pass), so the first pipeline is green.
-#
-# `check` reads only files already in the repository (no git history, no network), so the job
-# needs nothing but Node: a bare alpine image plus its `nodejs` package, installed on every run
-# for the same reason the managed instructions-drift job installs its packages instead of
-# pinning a registry image a consumer may not have. `interruptible: true` because the job only
-# reads and reports — a superseded pipeline's run is safe to kill.
-docs-facts-check:
-  stage: verify
-  interruptible: true
-  image: alpine:3.20
-  script:
-    - apk add --no-cache nodejs >/dev/null
-    - node .claude/stack/docs/tooling/docs-facts.cjs check
-# <<< agent-core managed block (bootstrap.sh) <<<

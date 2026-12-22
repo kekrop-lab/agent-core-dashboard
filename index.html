@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kekrop — Task Report Dashboard</title>
 <!--
-  favicon: assets/favicon.png, base64-inlined below (Task #105). See README.md
-  "Favicon" for how this data URI is derived from that committed master.
+  favicon: assets/favicon.png, base64-inlined below (Task #105). After a change of
+  that file, re-encode it and paste the result into the href:
+  python -c "import base64; print(base64.b64encode(open('assets/favicon.png','rb').read()).decode())"
 -->
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAABgFBMVEXt7dledJRekbm1z+F0ocQAD3Srra8jX3xj333C091Mb5Kxu8pVVVUlkZIflmI7fLA7XYJqlrbU1L+2yMiKqb4/WngoT37QuaIzZplyn8IlTIBekLlAcJ1CZX8adMACR48CWacFU5kDYbFS2Gr8/f0tt1cAAABFymceqU8irFI5w1xb4W4PZpHY5O0xp3FLh7kxgcQAO3xk53Qnl24YS30Xd484tWvi6/Eul4kAPoYjiIwYeHU9xmERaHhFuIcjinM4pYvO3Ocbh2wJWHxByl5Rx4gsZZlplLdDungATqArfMEdg4iGq8Zo5YIoa6QudbGvx9gkWI1DisRQibf///pvmbhj24dE0V4dc7cgTH5Je6Y/f79/f39VqqpYd5Sbuc5b1YVrmbhVVaoA//89sYE/P39MibkhTIAcSnpLaYmlvc0kUoE+grl6ob15o8MtWIYAAP8wV4VBrJUjTX0AVVUAf3/P19MdTYFZibBgjrQ/f39pg5Zy9XuYpq8zZmY6Y4tdr//FAAAAgHRSTlMLMJH/UgIR3f//bBID///XeGgMDv9MqQsF/6n//1j+/v7+/v///wD///////////z//v///v/////+//////////////////////3////++//8/7AETv///P//BAIDS///bQMB/wTa/tdN/9L0//+sAZj/1AMCE9xv/wQz/xsFhJ+Fd/sAAA50SURBVHjavZuHY9s2FsaZ0XRdr+3tDUG0SFuiKEcUJVHbkuzY8V5pYmc4zR7NbDqu7fVfv4dFAhRIUU6T58TVAN774XuDtFMZlmwHx/DNOH92/37lN7a9yv39s+e/A/fHd5SQhvzkBiAc7lf2FsEuw9cp7HLarqeV/fMGDaMFuP7GMm7f3yNOrubfgV3dBri9+z/8wXpxXQcAXF9CeBo8l4M/v70BBDDcPy+LEAKcsS7sQ3ga/J0Z8b29uHf2F+vrOMCxdVih4U/hdVaGy4uVQ+tYBTi2bj9dvJp/y8PnMq66uli5LQgMEX/vcv4dah9HuLz3pfW3COC/p4r/FsVCCG5DWA5wwzp8etrz505XC0AAdXCDAVx/82nlNOcXrRU+mFGDyi/WdQpww9pfnA2fhHP8VrPZIvE/GzRbvpOfESKXX9w/+JoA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">
 <!--
@@ -3409,6 +3410,53 @@ function bdValueFmt(metric){
   return fmtNum;   // "tasks"/"dispatches" — a plain count
 }
 
+// Estimated width, in viewBox units, of a chart label. No layout measurement: the
+// estimate errs on the wide side, 1 em for "m" and "M" and 0.65 em for every other
+// character the labels consist of, which covers the wider fallback fonts. The SVG
+// stretches text and positions by the same horizontal factor, so an estimate in
+// viewBox units holds at any panel width.
+const TREND_DATE_FONT = 10;
+const TREND_TOTAL_FONT = 11;
+const TREND_LABEL_GAP = 4;
+function trendTextWidth(text, fontSize){
+  return [...String(text)].reduce((w, c) => w + (c === "m" || c === "M" ? 1 : 0.65), 0) * fontSize;
+}
+
+// implements: PG-BRK-7, PG-BRK-8
+// Which visible days carry a date label and a total. `marks` lists the visible
+// days left to right as {x, dateW, totalW}: the centre of the day's visible bar
+// and the two text widths. [lo, hi] is the horizontal extent a text may occupy,
+// `slot` the width of one day (bar and gap). Returns the labelled days, left to
+// right, as {i, dateX, totalX}: the index into `marks` and the centre each text is
+// drawn at (pulled inwards where it would leave the range). totalX is null on all
+// of them when the widest total of the visible days does not fit into a slot.
+function trendLabelDays(marks, lo, hi, slot){
+  if (!marks.length) return [];
+  const inside = (x, w) => Math.max(lo + w/2, Math.min(hi - w/2, x));
+  const totalsFit = marks.every(m => m.totalW <= slot);
+  const placed = marks.map((m, i) => ({
+    i, dateX: inside(m.x, m.dateW), totalX: totalsFit ? inside(m.x, m.totalW) : null }));
+  const room = (a, b, kind) => (marks[a][kind] + marks[b][kind]) / 2;
+  const last = marks.length - 1;
+  // The step is judged on the even day spacing, never on where the edge days
+  // happen to fall, so it does not change while the window is dragged.
+  let k = 1, picked;
+  for (;; k++){
+    picked = [];
+    for (let i = last; i >= 0; i -= k) picked.unshift(i);
+    // Terminates: at k = marks.length only the last day is left.
+    if (picked.every((i, n) => !n || k * slot >= room(picked[n-1], i, "dateW") + TREND_LABEL_GAP)) break;
+  }
+  // The first and the last day are always labelled; a neighbour whose date or
+  // total would touch theirs gives way. The first wins over the last.
+  const touch = (a, b) =>
+    Math.abs(placed[a].dateX - placed[b].dateX) < room(a, b, "dateW") + TREND_LABEL_GAP
+    || (totalsFit && Math.abs(placed[a].totalX - placed[b].totalX) < room(a, b, "totalW"));
+  const edges = last && !touch(0, last) ? [0, last] : [0];
+  const between = picked.filter(i => i > 0 && i < last && edges.every(e => !touch(e, i)));
+  return [...edges, ...between].sort((a, b) => a - b).map(i => placed[i]);
+}
+
 // "Trend by closing day" (#37): one stacked bar per day that carries at least one
 // closed report, segmented by the shared Dimension x Metric control bar (#36) and
 // coloured from that dimension's own palette. Bar height = the day's grand total —
@@ -3533,11 +3581,6 @@ function renderTrend(rows){
   base.setAttribute("y1",H-pad); base.setAttribute("y2",H-pad);
   base.setAttribute("stroke","var(--line)"); svg.appendChild(base);
 
-  // Labels stay a function of the VISIBLE window (#37 point 5), not of the whole
-  // data set — zooming into a dense range brings labels back even past the old
-  // whole-set threshold.
-  const showLabels = view.days <= 40;
-
   // Only the days that actually fall (even partially) inside the window are drawn
   // — #50: this is the data window, not a picture crop. The SVG's own default
   // clipping (and `wrap`'s overflow:hidden below) trims a partial edge day the
@@ -3562,24 +3605,40 @@ function renderTrend(rows){
   while (firstIdx < lastIdxExclusive && pxOverlap(firstIdx) < 1) firstIdx++;
   while (lastIdxExclusive > firstIdx && pxOverlap(lastIdxExclusive - 1) < 1) lastIdxExclusive--;
 
+  // An edge day (the window boundary can fall inside it) is positioned/clipped
+  // to its ACTUAL overlap with the window rather than to its full nominal
+  // slot: centering a `bw`-wide bar in the full slot, as an interior day does,
+  // ignored how little of that slot can be inside the window — the slot's own
+  // centre can sit entirely past `W` while the day's thin sliver of true
+  // overlap still maps inside it. An interior day's full slot is always
+  // entirely inside the window (its overlap equals the whole slot), so this
+  // clipping is a no-op for it.
+  function barSpan(i){
+    const overlapStartX = pad + (Math.max(i, view.start) - view.start) * slot;
+    const overlapEndX = pad + (Math.min(i + 1, view.start + view.days) - view.start) * slot;
+    const overlapW = Math.max(0, overlapEndX - overlapStartX);
+    const barW = Math.min(bw, overlapW);
+    return { x: overlapStartX + (overlapW - barW) / 2, barW };
+  }
+
+  // Labels are a function of the VISIBLE window (#37 point 5) and sit on the bar
+  // as drawn, edge days included.
+  const marks = [];
+  for (let i = firstIdx; i < lastIdxExclusive; i++){
+    marks.push({
+      x: barSpan(i).x + barSpan(i).barW / 2,
+      dateW: trendTextWidth(days[i].slice(5), TREND_DATE_FONT),
+      totalW: trendTextWidth(fmtV(totals[i]), TREND_TOTAL_FONT),
+    });
+  }
+  const labels = new Map(trendLabelDays(marks, 0, W, slot).map(l => [firstIdx + l.i, l]));
+
   for (let i = firstIdx; i < lastIdxExclusive; i++){
     const d = days[i];
     const segs = perDay[i];
     const byKey = new Map(segs.map(s => [s.key, s]));
     const total = totals[i];
-    // An edge day (the window boundary can fall inside it) is positioned/clipped
-    // to its ACTUAL overlap with the window rather than to its full nominal
-    // slot: centering a `bw`-wide bar in the full slot, as an interior day does,
-    // ignored how little of that slot can be inside the window — the slot's own
-    // centre can sit entirely past `W` while the day's thin sliver of true
-    // overlap still maps inside it. An interior day's full slot is always
-    // entirely inside the window (its overlap equals the whole slot), so this
-    // clipping is a no-op for it and it renders exactly as before.
-    const overlapStartX = pad + (Math.max(i, view.start) - view.start) * slot;
-    const overlapEndX = pad + (Math.min(i + 1, view.start + view.days) - view.start) * slot;
-    const overlapW = Math.max(0, overlapEndX - overlapStartX);
-    const barW = Math.min(bw, overlapW);
-    const x = overlapStartX + (overlapW - barW) / 2;
+    const { x, barW } = barSpan(i);
     let yCursor = H - pad;
     keys.forEach(key => {
       const s = byKey.get(key);
@@ -3617,15 +3676,18 @@ function renderTrend(rows){
       }
       yCursor = y;
     });
-    if (showLabels){
+    const label = labels.get(i);
+    if (label && label.totalX !== null){
       const tv = document.createElementNS(svgNS,"text");
-      tv.setAttribute("x", x+barW/2); tv.setAttribute("y", (H-pad) - (H-pad*2)*total/maxTotal - 4);
-      tv.setAttribute("text-anchor","middle"); tv.setAttribute("font-size","11");
+      tv.setAttribute("x", label.totalX); tv.setAttribute("y", (H-pad) - (H-pad*2)*total/maxTotal - 4);
+      tv.setAttribute("text-anchor","middle"); tv.setAttribute("font-size",TREND_TOTAL_FONT);
       tv.setAttribute("fill","var(--muted)"); tv.textContent = fmtV(total);
       svg.appendChild(tv);
+    }
+    if (label){
       const td = document.createElementNS(svgNS,"text");
-      td.setAttribute("x", x+barW/2); td.setAttribute("y", H-pad+15);
-      td.setAttribute("text-anchor","middle"); td.setAttribute("font-size","10");
+      td.setAttribute("x", label.dateX); td.setAttribute("y", H-pad+15);
+      td.setAttribute("text-anchor","middle"); td.setAttribute("font-size",TREND_DATE_FONT);
       td.setAttribute("fill","var(--muted)"); td.textContent = d.slice(5);
       svg.appendChild(td);
     }
